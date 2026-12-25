@@ -1,0 +1,177 @@
+/* The look of the editors: the homemade, photocopied zine of the menu page (res/css/front.css): paper, ink, one red, a typewriter face, hard shadows.
+   Loaded after the other styles of an editor. It changes colours, borders and fonts only; the panels keep their white background, because the PDF and the previews read it. */
+:root {
+  --paper: #f6f1e4;
+  --ink: #1c1a17;
+  --red: #b3261e;
+  --desk: #d9d4c7;
+  --mono: 'Courier New', Courier, 'Nimbus Mono PS', monospace;
+}
+
+body {
+  color: var(--ink);
+  font-family: var(--mono);
+  background: radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, .5), transparent 60%), var(--desk);
+  background-attachment: fixed;
+}
+
+/* ---- the pages */
+.dropzone, .not-a-dropzone { border-color: rgba(28, 26, 23, .6); color: #7d776c; }
+.dropzone.dragover { border-color: var(--red); background: #f9e8e4; color: var(--red); }
+.overlay-info { color: var(--red); }
+
+/* ---- the bar */
+#maker-menu {
+  background: var(--ink); color: var(--paper); border-bottom: 3px solid var(--red);
+  font: 400 15px/1.25 var(--mono);
+}
+#menu-toggle { border-right: 1px solid rgba(246, 241, 228, .3); font-weight: 700; }
+#menu-toggle:hover, #menu-toggle[aria-expanded="true"] { background: var(--red); }
+.format-name { font: 400 24px/1 'Stam Pete', var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+#help-circle span { border-color: var(--paper); font: 700 15px/1 var(--mono); }
+#help-circle:hover span { background: var(--red); border-color: var(--paper); }
+
+#bar-pdf { border: 0; border-radius: 0; background: #e9d98a; color: var(--ink); font: 700 14px/1 var(--mono); box-shadow: 2px 2px 0 var(--red); transform: rotate(-1deg); margin-right: 6px; }
+#bar-pdf:hover { background: var(--red); color: var(--paper); box-shadow: 2px 2px 0 var(--paper); }
+#bar-pdf:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+#menu-panel .menu-heading { font: 700 11px/1.2 var(--mono); }
+
+/* ---- the menus: a paper slip with a hard shadow */
+#menu-panel, #page-menu {
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 0;
+  box-shadow: 4px 4px 0 var(--ink); font-family: var(--mono);
+}
+#menu-panel { border-top: 0; }
+#menu-panel button, #menu-panel a, #page-menu button { font: 400 14px/1.35 var(--mono); }
+#menu-panel button:hover, #menu-panel a:hover, #menu-panel button:focus-visible, #menu-panel a:focus-visible,
+#page-menu button:hover, #page-menu button:focus-visible { background: var(--red); color: var(--paper); }
+#menu-panel kbd { color: inherit; opacity: .65; font: 13px var(--mono); }
+#canvas-controls, #makazene-tools { border-bottom: 1px dashed rgba(28, 26, 23, .45); }
+.menu-navigation { border-top: 1px dashed rgba(28, 26, 23, .45); }
+#export-tools { border-top: 1px dashed rgba(28, 26, 23, .45); margin-top: 4px; padding-top: 4px; }
+#page-menu { font-size: 14px; }
+.page-menu-item { color: var(--ink); }
+.page-menu-item:hover { color: var(--paper); }
+
+/* ---- buttons and dialogs */
+.image-adjust-dialog {
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 0;
+  box-shadow: 6px 6px 0 var(--ink); font: 15px/1.45 var(--mono);
+}
+.image-adjust-dialog::backdrop { background: rgba(28, 26, 23, .55); }
+.image-adjust-dialog h2 { font: 400 26px/1.1 'Stam Pete', var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.crop-preview { outline: 1px solid var(--ink); }
+.crop-zoom input, .zv-dialog progress { accent-color: var(--red); }
+.crop-zoom-value input { border: 1.5px solid var(--ink); border-radius: 0; background: #fffdf6; color: var(--ink); padding: 3px 4px; }
+.crop-actions button {
+  color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 0; padding: 6px 12px;
+  box-shadow: 2px 2px 0 var(--ink); font: 700 14px/1.2 var(--mono);
+}
+.crop-actions [data-apply] { background: var(--ink); color: var(--paper); }
+.crop-actions button:hover { background: var(--red); border-color: var(--red); color: var(--paper); box-shadow: 2px 2px 0 var(--ink); }
+.image-adjust-dialog.zv-dialog input, .image-adjust-dialog.zv-dialog select { border: 1.5px solid var(--ink); border-radius: 0; background: #fffdf6; color: var(--ink); font: inherit; }
+.image-adjust-dialog.zv-dialog .zv-note { color: #5d574c; }
+
+#instructions-text {
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 0;
+  box-shadow: 6px 6px 0 var(--ink); font: 11.5pt/1.55 var(--mono);
+}
+#instructions-text h1 { font: 400 clamp(1.6rem, 3.4vw, 2.4rem)/1.1 'Stam Pete', var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+#instructions-text a { color: var(--red); }
+
+html #makazene-error-modal .mz-dialog {
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-top: 6px solid var(--red); border-radius: 0;
+  box-shadow: 6px 6px 0 var(--ink); font-family: var(--mono);
+}
+html #makazene-error-modal h2 { color: var(--red); font: 400 1.5rem/1.1 'Stam Pete', var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+html #makazene-error-modal .mz-actions button, #clr-picker #clr-clear, #clr-picker #clr-close {
+  background: var(--ink); color: var(--paper); border: 2px solid var(--ink); border-radius: 0; box-shadow: 2px 2px 0 rgba(28, 26, 23, .35); font: 700 14px/1.2 var(--mono);
+}
+html #makazene-error-modal .mz-actions button:hover, #clr-picker #clr-clear:hover, #clr-picker #clr-close:hover { background: var(--red); border-color: var(--red); }
+
+/* ---- swapping pictures: the handle on a page with a picture, the picture being carried, and the page it would land on */
+.swap-handle {
+  display: none; position: absolute; z-index: 150; top: 5%; left: 5%; box-sizing: border-box;
+  width: clamp(26px, calc(var(--flat-page-height) / 6), 64px); aspect-ratio: 1; place-items: center;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.swap-handle svg { width: 68%; height: 68%; display: block; pointer-events: none; }
+.swap-handle:hover { background: var(--red); border-color: var(--red); color: var(--paper); }
+.dropzone:has(> img):hover > .swap-handle, .dropzone.swapping > .swap-handle { display: grid; }
+@media (hover: none) { .dropzone:has(> img) > .swap-handle { display: grid; } }
+.dropzone.swapping > img { opacity: .4; }
+.swap-ghost {
+  position: fixed; z-index: 100000; pointer-events: none; height: auto; transform: translate(-50%, -50%) rotate(-4deg);
+  border: 3px solid var(--paper); box-shadow: 5px 7px 0 rgba(28, 26, 23, .35); opacity: .95;
+}
+.dropzone.swap-target::after {
+  content: ''; position: absolute; inset: 0; z-index: 140; pointer-events: none; box-sizing: border-box;
+  border: 4px dashed var(--red); background: rgba(179, 38, 30, .14);
+}
+body.swap-dragging, body.swap-dragging * { cursor: grabbing !important; }
+
+/* ---- text on the pages: the T on a page, the text laid over a picture, and the text controls of the Adjust dialog */
+.text-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+.text-handle {
+  display: none; position: absolute; z-index: 150; top: 5%; right: 5%; box-sizing: border-box; padding: 0;
+  width: clamp(26px, calc(var(--flat-page-height) / 6), 64px); aspect-ratio: 1; place-items: center;
+  font: 700 clamp(14px, calc(var(--flat-page-height) / 10), 34px)/1 'Special Elite', var(--mono), monospace;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer;
+}
+.text-handle:hover, .text-handle:focus-visible { background: var(--red); border-color: var(--red); color: var(--paper); }
+.dropzone:hover > .text-handle { display: grid; }
+@media (hover: none) { .dropzone > .text-handle { display: grid; opacity: .85; } }
+.crop-preview > .text-layer { z-index: 3; }
+.text-sel { position: absolute; z-index: 6; pointer-events: none; box-sizing: border-box; outline: 2px dashed var(--red); outline-offset: 2px; }
+.text-scale { position: absolute; width: 16px; height: 16px; box-sizing: border-box; pointer-events: auto; touch-action: none; background: var(--paper); border: 2px solid var(--red); border-radius: 50%; }
+.text-scale.nw { left: -9px; top: -9px; cursor: nwse-resize; }
+.text-scale.ne { right: -9px; top: -9px; cursor: nesw-resize; }
+.text-scale.se { right: -9px; bottom: -9px; cursor: nwse-resize; }
+.text-scale.sw { left: -9px; bottom: -9px; cursor: nesw-resize; }
+.text-guide { position: absolute; z-index: 5; pointer-events: none; display: none; background: #e21e32; }
+.text-guide.edge { background: #159947; }
+.text-guide.on { display: block; }
+.text-guide.v { top: 0; bottom: 0; width: 1px; transform: translateX(-50%); }
+.text-guide.h { left: 0; right: 0; height: 1px; transform: translateY(-50%); }
+.text-tools { margin: 12px 0; padding: 8px 12px 12px; border: 1.5px solid var(--ink, #1c1a17); min-width: 0; }
+.text-tools legend { padding: 0 6px; font: 400 18px/1 'Stam Pete', var(--mono), monospace; letter-spacing: .04em; text-transform: uppercase; }
+.text-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.text-bar button, .text-bar select { font: inherit; color: #842e2e; background: #fff; border: 1px solid #842e2e; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+.text-bar select { width: 8em; max-width: 100%; text-overflow: ellipsis; }
+.text-bar button:hover { background: var(--red); border-color: var(--red); color: var(--paper); }
+.text-edit { margin-top: 10px; }
+.text-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 14px; margin-top: 8px; }
+.text-grid label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.text-grid select, .text-grid input[type=color] { font: inherit; border: 1.5px solid var(--ink, #1c1a17); border-radius: 0; background: #fffdf6; max-width: 62%; }
+.text-grid input[type=color] { padding: 0; width: 44px; height: 28px; }
+.text-grid input[type=range] { flex: 1; min-width: 0; accent-color: var(--red); }
+/* The dialog keeps one size whatever is shown in it: what is not wanted is made invisible, not removed. */
+.image-adjust-dialog.no-image .image-only, .image-adjust-dialog.text-selected .image-only { visibility: hidden; }
+.adjust-help { display: grid; }
+.adjust-help > span { grid-area: 1 / 1; }
+.text-selected .adjust-help .help-image { visibility: hidden; }
+
+.adjust-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 4px 18px; align-items: start; }
+.adjust-body .text-tools { margin: 0; }
+.image-adjust-dialog.no-image .adjust-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 760px) { .adjust-body { grid-template-columns: minmax(0, 1fr); } .adjust-body .text-tools { margin: 4px 0 12px; } }
+.adjust-body { margin-bottom: 16px; }
+
+.text-grid .wide { grid-column: 1 / -1; }
+.text-grid .wide select { max-width: 100%; flex: 1; }
+
+.text-grid .pair { display: flex; gap: 14px; grid-column: 1 / -1; }
+.text-grid .pair label { flex: 1; min-width: 0; justify-content: flex-start; }       /* the name and its box side by side */
+.text-grid .pair select { max-width: 100%; width: 7.5em; flex: none; }
+
+/* the words of a text: a box that takes bold and italic inside it (the box keeps its size, so the dialog does too) */
+.text-format { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 14px; }
+.text-format button { font: inherit; color: #842e2e; background: #fff; border: 1px solid #842e2e; border-radius: 4px; padding: 3px 10px; cursor: pointer; min-width: 34px; }
+.text-format button:disabled, .text-grid select:disabled { opacity: .45; cursor: default; }
+.text-format button.on { background: var(--ink, #1c1a17); border-color: var(--ink, #1c1a17); color: var(--paper, #fff); }
+.text-format button:not(:disabled):hover { background: var(--red); border-color: var(--red); color: var(--paper); }
+.text-format label { display: flex; align-items: center; gap: 5px; margin-left: 6px; }
+.text-format [data-text-fit] { margin-left: auto; font-size: 13px; }
+.text-input { box-sizing: border-box; width: 100%; height: clamp(6em, 24vh, 12.5em); overflow: auto; padding: 6px 8px; border: 1.5px solid var(--ink, #1c1a17); background: #fffdf6; color: var(--ink, #1c1a17); font: inherit; line-height: 1.35; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.text-input:focus { outline: 2px solid var(--red); outline-offset: 1px; }

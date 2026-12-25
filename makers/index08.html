@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mak-a-zene: The Foldable Rhombicuboctahedron #2</title>
+<link rel="stylesheet" href="css/template-foldable-rhombicuboctahedron-2.css?v=5c4fd330">
+<link rel="stylesheet" href="css/main.css?v=cc7cb483">
+<link rel="stylesheet" href="css/editor-accessibility.css?v=cc3d2ab1">
+<link rel="stylesheet" href="css/preview.css?v=585ec086">
+<link rel="stylesheet" href="css/make.css?v=49a0152a">
+<link rel="stylesheet" href="../res/css/coloris.min.css?v=1a2db12c" />
+<link rel="stylesheet" href="../res/css/fonts.css?v=764d1f7c">
+<link rel="stylesheet" href="css/zine-look.css?v=f9c24896">
+
+<script src="../res/js/pdf-lib.min.js?v=0fe9d555"></script>
+<script src="../res/js/coloris.min.js?v=84f1290b"></script>
+<script src="../res/js/error-modal.js?v=cfd50576"></script>
+<script src="js/text-layer.js?v=9ee8a2cf"></script>
+<script src="js/editor-utils.js?v=8bdc6d46"></script>
+<script src="js/canvas-view.js?v=f65953e1"></script>
+<script src="js/pdf-helpers.js?v=6f59c08a"></script>
+<script src="js/preview.js?v=ebdde015"></script>
+<script src="js/export-viewer.js?v=bc693f5c"></script>
+<script src="js/cube-view.js?v=c046bfc1"></script>
+<script src="js/make-view-solid.js?v=5bc44022"></script>
+</head>
+<body>
+
+    <!-- Dropzones for zine -->
+    <div id="page0" class="dropzone page0"><div class="overlay-info">page<br><span class="large-text">1</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page1" class="dropzone page1"><div class="overlay-info">page<br><span class="large-text">2</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page2" class="dropzone page2"><div class="overlay-info">page<br><span class="large-text">3</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page3" class="dropzone page3"><div class="overlay-info">page<br><span class="large-text">4</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page4" class="dropzone page4"><div class="overlay-info">page<br><span class="large-text">5</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page5" class="dropzone page5"><div class="overlay-info">page<br><span class="large-text">6</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page6" class="dropzone page6"><div class="overlay-info">page<br><span class="large-text">7</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page7" class="dropzone page7"><div class="overlay-info">page<br><span class="large-text">8</span><br><span class="ratio">1:1</span></div></div>
+
+    <div id="page8" class="dropzone page8"><div class="overlay-info">page<br><span class="large-text">9</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page9" class="dropzone page9"><div class="overlay-info">page<br><span class="large-text">10</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page10" class="dropzone page10"><div class="overlay-info">page<br><span class="large-text">11</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page11" class="dropzone page11"><div class="overlay-info">page<br><span class="large-text">12</span><br><span class="ratio">1:1</span></div></div>
+    
+    <div id="page12" class="dropzone page12"><div class="overlay-info">page<br><span class="large-text">13</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page13" class="dropzone page13"><div class="overlay-info">page<br><span class="large-text">14</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page14" class="dropzone page14"><div class="overlay-info">page<br><span class="large-text">15</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page15" class="dropzone page15"><div class="overlay-info">page<br><span class="large-text">16</span><br><span class="ratio">1:1</span></div></div>
+    
+    <div id="page16" class="dropzone page16"><div class="overlay-info">page<br><span class="large-text">17</span><br><span class="ratio">1:1</span></div></div>
+    <div id="page17" class="dropzone page17"><div class="overlay-info">page<br><span class="large-text">18</span><br><span class="ratio">1:1</span></div></div>
+
+    <div class="flap flap0"></div>
+    <div class="flap flap1"></div>
+    <div class="flap flap2"></div>
+    <div class="flap flap3"></div>
+    <div class="flap flap4"></div>
+    <div class="flap flap5"></div>
+    <div class="flap flap6"></div>
+
+    <!-- Buttons -->
+    <div id="maker-menu">
+      <button type="button" id="menu-toggle" aria-expanded="false" aria-controls="menu-panel"><span aria-hidden="true">☰</span> Menu</button>
+      <span class="format-name">The Foldable Rhombicuboctahedron #2</span>
+      <div id="menu-panel" hidden>
+        <div id="canvas-controls" role="group" aria-label="View"></div>
+        <div id="makazene-tools" role="group" aria-label="Project"></div>
+        <button type="button" id="bg-button" class="set-background button" onclick="openGlobalBackground()">Global background</button>
+        <button type="button" id="preview-button" class="button" onclick="openPreview()">Preview</button>
+        <button type="button" id="make-button" class="button" onclick="openMake()">Instructions how to make</button>
+        <button type="button" class="to-pdf button" onclick="generatePDF()">Generate pdf</button>
+        <button type="button" id="export-viewer-button" class="button" onclick="exportViewer()">Create shareable zine</button>
+        <div class="menu-navigation">
+          <button type="button" class="instructions button" onclick="openInstructions()">Help</button>
+          <a id="format-link" href="index.html">← Back to zine formats</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dropdown menu for pages -->
+    <div id="page-menu" style="position:fixed" hidden>
+      <button type="button" class="page-menu-item" onclick="pagemenu_containcover()">Switch between contain/cover for image</button>
+      <button type="button" class="page-menu-item" onclick="pagemenu_removeimage()">Remove image</button>
+      <button type="button" id="page-menu-set-bg" class="page-menu-item" onclick="pagemenu_setbackground()">Set background colour</button>
+    </div>
+
+    <!-- Colour editing -->
+    <input id="coloris-field" type="text" aria-label="Background colour" value="#ffffff"/>
+
+    <!-- Instructions modal -->
+    <div id="instructions-modal" hidden onclick="if(event.target === this) closeInstructions()" role="dialog" aria-modal="true" aria-label="Instructions">
+      <div id="instructions-text">
+        <h1>Mak-a-zene: The Foldable Rhombicuboctahedron #2</h1>
+        <p>Drop images onto the different faces of the image-rhombicuboctahedron you want to create. Clicking on a face will open a menu with the following options:
+          <ul>
+            <li><b>Choose image / Replace image:</b> Pick an image file (PNG, JPEG or WebP) from your device to place on the page. This is the way to add images on a phone or tablet, where you cannot drag and drop. Shortcut: double-click a page.</li>
+            <li><b>Switch between contain/cover for image:</b> Once you have added an image to a face, you can use this command to choose whether the image on that face will be scaled to be contained completely in the face, or to cover the whole face. If you want images to cover the whole face without being cropped, use a square aspect ratio.</li>
+            <li><b>Adjust image:</b> Open a separate preview, drag the photograph (or use arrow keys), pinch with two fingers or a trackpad to resize, or zoom from 5% to 500%, or rotate in 90° steps. Drag partly outside the page or zoom out to reveal the background. Red guides show centre-to-centre alignment. Green guides show image edges aligned with panel edges or centre lines. Dragging or pinching near these alignments snaps independently on each axis. Fit to contain and Fit to cover centre the image at the selected fit, retaining its rotation. Apply keeps the adjustment; Cancel leaves the page unchanged. Reset restores the centred original fit.</li>
+            <li><b>Remove image:</b> You may choose to remove the image.</li>
+            <li><b>Set background colour:</b> You may choose the background colour of a page to show if the page is empty or if the image is set to be contained in the page. You may also set the background colour of all pages using Menu → <i>Global background</i>.</li>
+            <li><b>Hide page information:</b> Hold 'h' to hide the page information in the display.</li>
+            <li><b>Instructions how to make:</b> Choose Menu → <i>Instructions how to make</i> or press <kbd>I</kbd> for an animated folding guide (your own images appear on the squares): fold the flaps, curl the middle belt into a ring, add the square that carries the top and then the top, the other three squares above, the square that carries the bottom and then the bottom, and the other three squares below. Use ⟨ ⟩ or the arrow keys to step; Escape closes.</li>
+          </ul>
+          <p><b>Swap pictures.</b> Hover over a page that has a picture and drag the small arrow handle in its corner onto another page: the two pictures swap places (on an empty page the picture simply moves there). Press Esc while dragging to cancel.</p>
+        <p><b>Menu and canvas.</b> Open <i>☰ Menu</i> in the top bar for zoom, project files, global background, preview, PDF export, help and the zine format list. Drag the canvas or use the arrow keys to pan. Pinch or use <kbd>+</kbd> and <kbd>−</kbd> to zoom. The Zoom in and Zoom out commands keep the menu open for repeated adjustments. Press <kbd>=</kbd> or choose <i>Fit layout</i> to centre the whole zine and close the menu. Escape or a tap outside also closes it.</p>
+        <p><b>Preview.</b> Choose Menu → <i>Preview</i> or press <kbd>P</kbd> to see the folded model in 3D. Drag to rotate it (or use the arrow keys), scroll, pinch or use <kbd>+</kbd> and <kbd>−</kbd> to zoom, and right-drag, Shift-drag or use two fingers to move it. <kbd>0</kbd>, a double-click or <i>Reset view</i> restores the starting view. Escape, <i>Close preview</i> or <kbd>P</kbd> returns to the editor. The eight triangular openings are left open, as on the paper model. The preview shows your current images, adjustments and background colours.</p>
+        <p><b>Create shareable zine.</b> Choose Menu → <i>Create shareable zine</i> (or press <kbd>⌘⇧E</kbd> on a Mac, <kbd>Ctrl+Shift+E</kbd> on Windows) to download a single web page file (named after your zine, e.g. <i>makazene-the-8-page-wonder.html</i>) that shows your zine just as <i>Preview</i> does. The pictures are optimised for the screen and stored inside the file, so you can open it in any browser, or put it online to share your zine.</p>
+        <p><b>Keyboard shortcuts.</b> Use ⌘ on Mac or Ctrl on Windows with <kbd>S</kbd> to save the project, <kbd>O</kbd> to open a project, <kbd>B</kbd> for the global background colour, or <kbd>E</kbd> to generate the PDF. Press <kbd>?</kbd> or click the <b>?</b> at the right of the top bar to open this help; <kbd>?</kbd> or Escape closes it.</p>
+        <p><b>Saving your work:</b> use the <i>Save project</i> button in the menu to download your work as a project file (including your images, their contain/cover settings, image adjustments and background colours). Use <i>Open project</i> to carry on later. A project file only opens in the same zine format it was saved from, and it is stored on your computer, not on the website.</p>
+        
+        <p>Once done, choose Menu → <i>Generate pdf</i> to generate your pdf file ready to print.</p>
+        
+        <p>You can send any comments and bug reports to <a href="https://www.instagram.com/gordonpaceflores/" target="_blank" rel="noopener noreferrer">@gordonpaceflores</a>.</p>
+        <br>
+      </div>
+    </div>
+<script src="js/maker-common.js?v=25d29a5a"></script>
+<script>
+  // The flat net as laid out in generatePDF() below, for Menu → Preview (key P): each square's cell (column, row; rows
+  // grow downwards) and whether its image is printed turned by 180°. Squares in neighbouring cells are hinged.
+  window.PREVIEW_SOLID = { net: (() => {
+    const net = {};
+    for (let p = 0; p < 8; p++) net['page' + p] = { at: [p, 2] };      // middle belt
+    for (let p = 8; p < 12; p++) net['page' + p] = { at: [(p - 8) * 2, 1] };   // upper band
+    for (let p = 12; p < 16; p++) net['page' + p] = { at: [(p - 12) * 2, 3] };   // lower band
+    net.page16 = { at: [2, 0] };                                  // top
+    net.page17 = { at: [2, 4] };                                  // bottom
+    return net;
+  })() };
+  // Glue flaps for Menu → Instructions how to make: the square each hangs from and the edge (as in generatePDF below).
+  window.MAKE_SOLID = { flaps: [{ at: [7, 2], edge: 'right' }, { at: [2, 4], edge: 'right' }, { at: [2, 0], edge: 'right' }, { at: [2, 4], edge: 'left' }, { at: [2, 0], edge: 'left' }, { at: [2, 4], edge: 'bottom' }, { at: [2, 0], edge: 'top' }] };
+  // Handle generation of pdf output
+  async function generatePDF() {
+    const { rgb } = PDFLib;
+
+    // Create document
+    const pdf_doc = await createPdfDocument(PDFLib.Duplex.Simplex);
+
+    // A4 landscape page (points): 1190 x 842
+    const pdf_page = addPdfSheet(pdf_doc);
+
+    const { width, height } = pdf_page.getSize();
+
+    const margin_for_cutlines = 
+      pdfCssNumber('--pdf-margin');
+    const flapSize = {
+      depth: margin_for_cutlines * 2.5,
+      inset: margin_for_cutlines * 1.25
+    }
+    const faceSize = Math.min(
+      (width-margin_for_cutlines*2-flapSize.depth)/8, 
+      (height-margin_for_cutlines*2-flapSize.depth)/5
+    )
+  
+    // A. Draw lines for flaps
+    flapE(pdf_page,
+        margin_for_cutlines+8*faceSize,
+        margin_for_cutlines+flapSize.depth+faceSize*2,
+        faceSize, flapSize.depth, flapSize.inset
+      )
+    flapE(pdf_page,
+        margin_for_cutlines+3*faceSize,
+        margin_for_cutlines+flapSize.depth+faceSize*0,
+        faceSize, flapSize.depth, flapSize.inset
+      )
+    flapE(pdf_page,
+        margin_for_cutlines+3*faceSize,
+        margin_for_cutlines+flapSize.depth+faceSize*4,
+        faceSize, flapSize.depth, flapSize.inset
+      )
+    flapW(pdf_page,
+        margin_for_cutlines+2*faceSize,
+        margin_for_cutlines+flapSize.depth+faceSize*0,
+        faceSize, flapSize.depth, flapSize.inset
+      )
+    flapW(pdf_page,
+        margin_for_cutlines+2*faceSize,
+        margin_for_cutlines+flapSize.depth+faceSize*4,
+        faceSize, flapSize.depth, flapSize.inset
+      )
+    flapS(pdf_page,
+        margin_for_cutlines+2*faceSize,
+        margin_for_cutlines+flapSize.depth+faceSize*0,
+        faceSize, flapSize.depth, flapSize.inset
+      )
+    flapN(pdf_page,
+      margin_for_cutlines+2*faceSize,
+      margin_for_cutlines+flapSize.depth+faceSize*5,
+      faceSize, flapSize.depth, flapSize.inset
+    )
+  
+
+    // B. For each page...
+    for (var p=0; p<8; p++) {
+      var pos = { 
+        x: margin_for_cutlines+faceSize*p,
+        y: margin_for_cutlines+flapSize.depth+faceSize*2
+      }
+
+      // A.1. Set background of minipage
+      const [r, g, b] = backgroundRgb(document.getElementById('page'+p));
+
+      pdf_page.drawRectangle({
+        x: pos.x, 
+        y: pos.y,
+        width: faceSize,
+        height: faceSize,
+        color: rgb(r/255,g/255,b/255)
+      });
+
+      // A.2. Place image on page
+      await placeImageInPDF(
+        pdf_doc, pdf_page, 
+        document.getElementById('page'+p), false,
+        pos.x, pos.y,
+        faceSize, faceSize
+      );
+    }
+
+    // Upper band
+    for (var p=8; p<12; p++) {
+      var pos = { 
+        x: margin_for_cutlines+faceSize*(p-8)*2,
+        y: margin_for_cutlines+flapSize.depth+faceSize*3
+      }
+
+      // A.1. Set background of minipage
+      const [r, g, b] = backgroundRgb(document.getElementById('page'+p));
+
+      pdf_page.drawRectangle({
+        x: pos.x, 
+        y: pos.y,
+        width: faceSize,
+        height: faceSize,
+        color: rgb(r/255,g/255,b/255)
+      });
+
+      // A.2. Place image on page
+      await placeImageInPDF(
+        pdf_doc, pdf_page, 
+        document.getElementById('page'+p), false,
+        pos.x, pos.y,
+        faceSize, faceSize
+      );
+    }
+
+    // Lower band
+    for (var p=12; p<16; p++) {
+      var pos = { 
+        x: margin_for_cutlines+faceSize*(p-12)*2,
+        y: margin_for_cutlines+flapSize.depth+faceSize*1
+      }
+
+      // A.1. Set background of minipage
+      const [r, g, b] = backgroundRgb(document.getElementById('page'+p));
+
+      pdf_page.drawRectangle({
+        x: pos.x, 
+        y: pos.y,
+        width: faceSize,
+        height: faceSize,
+        color: rgb(r/255,g/255,b/255)
+      });
+
+      // A.2. Place image on page
+      await placeImageInPDF(
+        pdf_doc, pdf_page, 
+        document.getElementById('page'+p), false,
+        pos.x, pos.y,
+        faceSize, faceSize
+      );
+    }
+
+    // Top
+    var pos = { 
+      x: margin_for_cutlines+faceSize*2,
+      y: margin_for_cutlines+flapSize.depth+faceSize*4
+    }
+
+    // A.1. Set background of minipage
+    var [r, g, b] = backgroundRgb(document.getElementById('page16'));
+
+    pdf_page.drawRectangle({
+      x: pos.x, 
+      y: pos.y,
+      width: faceSize,
+      height: faceSize,
+      color: rgb(r/255,g/255,b/255)
+    });
+
+    // A.2. Place image on page
+    await placeImageInPDF(
+      pdf_doc, pdf_page, 
+      document.getElementById('page16'), false,
+      pos.x, pos.y,
+      faceSize, faceSize
+    );
+
+    // Bottom
+    var pos = { 
+      x: margin_for_cutlines+faceSize*2,
+      y: margin_for_cutlines+flapSize.depth+faceSize*0
+    }
+
+    // A.1. Set background of minipage
+    var [r, g, b] = backgroundRgb(document.getElementById('page17'));
+
+    pdf_page.drawRectangle({
+      x: pos.x, 
+      y: pos.y,
+      width: faceSize,
+      height: faceSize,
+      color: rgb(r/255,g/255,b/255)
+    });
+
+    // A.2. Place image on page
+    await placeImageInPDF(
+      pdf_doc, pdf_page, 
+      document.getElementById('page17'), false,
+      pos.x, pos.y,
+      faceSize, faceSize
+    );
+
+    // Save + download
+    await downloadPdf(pdf_doc, 'makazene-A3-single-sided.pdf');
+  }
+</script>
+
+</body>
+</html>

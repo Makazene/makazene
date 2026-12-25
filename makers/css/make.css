@@ -1,0 +1,65 @@
+/* "How to make it" folding animation (js/make-view.js); reuses the preview dialog's look. */
+#zine-preview.make .zp-main { padding: 14px 12px 20px; }
+#zine-preview.make .zine { display: block; }
+#zine-preview.make .zp-host { display: block; }
+#zine-preview .mk-stage { flex: 1 1 auto; min-width: 0; height: min(66vh, 640px); position: relative; perspective: 2800px; perspective-origin: 50% 45%; }
+#zine-preview .mk-cam { position: absolute; inset: 0; transform-style: preserve-3d; }
+#zine-preview .mk-scene { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+#zine-preview .mk-cell { position: absolute; transform-style: preserve-3d; }
+#zine-preview .mk-face { position: absolute; inset: 0; backface-visibility: hidden; background: #fff; display: flex; align-items: center; justify-content: center; text-align: center;
+  color: red; line-height: 1.1; font-family: 'Space Grotesk', system-ui, sans-serif; font-size: calc(var(--ch) / 9); overflow: hidden; box-sizing: border-box; }
+#zine-preview .mk-face.b { transform: rotateY(180deg); background: #fbf7ee; }
+#zine-preview .mk-label.has-img { width: 100%; height: 100%; }
+#zine-preview .mk-label img { display: block; width: 100%; height: 100%; object-fit: fill; }
+#zine-preview .mk-label.turned { transform: rotate(180deg); }
+#zine-preview .mk-l { font-size: calc(var(--ch) / 3); }
+#zine-preview .mk-m { font-size: calc(var(--ch) / 6); }
+#zine-preview .mk-s { font-size: calc(var(--ch) / 9); }
+/* creases dashed, cuts solid, outer edges plain */
+#zine-preview .mk-cell::before, #zine-preview .mk-cell::after { content: none; }
+#zine-preview .mk-face { border: 1px solid #c9c4b8; }
+#zine-preview .mk-face.e-top-cut, #zine-preview .mk-face.e-top-cut { border-top: 2px solid #1a1a1a; }
+#zine-preview .mk-face.e-bottom-cut { border-bottom: 2px solid #1a1a1a; }
+#zine-preview .mk-face.e-left-cut { border-left: 2px solid #1a1a1a; }
+#zine-preview .mk-face.e-right-cut { border-right: 2px solid #1a1a1a; }
+#zine-preview .mk-face.e-top-edge { border-top: 1.5px solid #333; }
+#zine-preview .mk-face.e-bottom-edge { border-bottom: 1.5px solid #333; }
+#zine-preview .mk-face.e-left-edge { border-left: 1.5px solid #333; }
+#zine-preview .mk-face.e-right-edge { border-right: 1.5px solid #333; }
+#zine-preview .mk-face.e-top-fold { border-top: 1px dashed #8d887c; }
+#zine-preview .mk-face.e-bottom-fold { border-bottom: 1px dashed #8d887c; }
+#zine-preview .mk-face.e-left-fold { border-left: 1px dashed #8d887c; }
+#zine-preview .mk-face.e-right-fold { border-right: 1px dashed #8d887c; }
+/* On phones the 3D pages could sit over the ⟨ ⟩ and Close buttons and swallow their taps: clip the scene and raise the buttons. */
+#zine-preview.make .mk-stage { overflow: hidden; isolation: isolate; z-index: 0; }
+#zine-preview.make .sx-nav, #zine-preview.make .viewer-links { position: relative; z-index: 10; touch-action: manipulation; }
+#zine-preview.make .viewer-links button { position: relative; z-index: 10; }
+/* The folding scene is only to be looked at: it never takes a tap, so it cannot get in the way of the buttons on any browser. */
+#zine-preview.make .mk-stage, #zine-preview.make .mk-stage * { pointer-events: none; }
+/* Phones' toolbars change the viewport height: keep the stage and Close button inside what is visible. */
+#zine-preview.make .mk-stage { height: min(60vh, 640px); height: min(60dvh, 640px); }
+#zine-preview.make { overflow: auto; max-height: 100vh; max-height: 100dvh; }
+/* glue flaps of the cube guide */
+#zine-preview .mk-flapface { position: absolute; inset: 0; backface-visibility: hidden; }
+#zine-preview .mk-flapface.b { transform: rotateY(180deg); }
+/* carousel guide: glue letters on the backs, the creased floor diagonal, borders only where a triangle has a real edge */
+#zine-preview .mk-letter { font-size: calc(var(--ch) / 4); color: #ccc; font-family: Helvetica, Arial, sans-serif; line-height: 1; }
+#zine-preview .mk-diag { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#zine-preview .mk-face.e-top-none { border-top-color: transparent; }
+#zine-preview .mk-face.e-bottom-none { border-bottom-color: transparent; }
+#zine-preview .mk-face.e-left-none { border-left-color: transparent; }
+#zine-preview .mk-face.e-right-none { border-right-color: transparent; }
+/* doubling zine guide: no border at all where a line must not show (not even a blank strip) */
+#zine-preview .mk-face.e-top-gone { border-top-width: 0; }
+#zine-preview .mk-face.e-bottom-gone { border-bottom-width: 0; }
+#zine-preview.make16 .mk-face.b, #zine-preview.make17 .mk-face.b { background: #fff; }   /* both sides white, so no pale seam shows where two pieces meet */
+/* the spiral guide: "Step 4 of 11" and a dot for every step, to jump to it */
+#zine-preview.make .sx-steps { display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; z-index: 10; }
+#zine-preview.make .sx-count { font-size: 14px; color: #5b564b; }
+#zine-preview.make .sx-dots { display: flex; flex-wrap: wrap; justify-content: center; }
+#zine-preview.make .sx-dots button { width: 26px; height: 26px; padding: 0; border: 0; background: none; display: grid; place-items: center; touch-action: manipulation; cursor: pointer; }
+#zine-preview.make .sx-dots button::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #b9b2a2; }
+#zine-preview.make .sx-dots button:hover:not(:disabled) { background: none; }
+#zine-preview.make .sx-dots button:hover::before { background: #b3261e; }
+#zine-preview.make .sx-dots button[aria-current]::before { background: #1c1a17; transform: scale(1.35); }
+#zine-preview.make .sx-dots button[aria-current]:hover::before { background: #b3261e; }

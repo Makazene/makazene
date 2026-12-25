@@ -1,0 +1,310 @@
+/* The 40-page spiral zine: A3, a 4 x 5 grid of 5:7 pages on each side.
+   Left: the front side. Right: the back side as seen with the sheet turned over (a mirror image of the front),
+   so the cut lines on the right are the mirror image of those on the left. */
+:root {
+    /* Margin where cutlines are drawn */
+    --pdf-margin: 10;
+    /* A3, printed upright (842 x 1191) */
+    --pdf-width: 842;
+    --pdf-height: 1191;
+    /* Ratio of a page, height : width (5:7 pages, wider than tall as 5 wide to 7 high) */
+    --page-ratio: 1.4;
+
+    --flat-page-width: 6.4vw;
+    --flat-page-height: calc(var(--page-ratio) * var(--flat-page-width));
+
+    /* One grid is 4 pages wide and 5 high; the back grid sits one page width to the right of the front grid */
+    --grid-width: calc(4 * var(--flat-page-width));
+    --grid-height: calc(5 * var(--flat-page-height));
+    --left-margin: calc((100vw - 9 * var(--flat-page-width)) / 2);
+    --left-margin-2: calc(var(--left-margin) + 5 * var(--flat-page-width));
+    --top-margin: calc(50vh - var(--grid-height) / 2);
+}
+
+/* The cut lines of each grid, drawn over its pages (they only show; clicks go through to the pages) */
+.not-a-dropzone.cutlines {
+    left: var(--left-margin);
+    top: var(--top-margin);
+    width: var(--grid-width);
+    height: var(--grid-height);
+    background: transparent;
+    border: 0;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 120;
+}
+.not-a-dropzone.cutlines.back { left: var(--left-margin-2); }
+.cutlines svg { width: 100%; height: 100%; overflow: visible; }
+.cutlines path {
+    fill: none;
+    stroke: #c1121f;
+    stroke-width: 6px;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.page1 {
+    left: calc(var(--left-margin) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 0 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page2 {
+    left: calc(var(--left-margin) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 0 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page3 {
+    left: calc(var(--left-margin) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 0 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page4 {
+    left: calc(var(--left-margin) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 0 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page5 {
+    left: calc(var(--left-margin) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 1 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page6 {
+    left: calc(var(--left-margin) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 1 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page7 {
+    left: calc(var(--left-margin) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 1 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page8 {
+    left: calc(var(--left-margin) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 1 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page9 {
+    left: calc(var(--left-margin) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 2 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page10 {
+    left: calc(var(--left-margin) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 2 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page11 {
+    left: calc(var(--left-margin) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 2 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page12 {
+    left: calc(var(--left-margin) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 2 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page13 {
+    left: calc(var(--left-margin) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 3 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page14 {
+    left: calc(var(--left-margin) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 3 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page15 {
+    left: calc(var(--left-margin) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 3 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page16 {
+    left: calc(var(--left-margin) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 3 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page17 {
+    left: calc(var(--left-margin) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 4 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page18 {
+    left: calc(var(--left-margin) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 4 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page19 {
+    left: calc(var(--left-margin) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 4 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page20 {
+    left: calc(var(--left-margin) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 4 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page21 {
+    left: calc(var(--left-margin-2) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 0 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page22 {
+    left: calc(var(--left-margin-2) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 0 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page23 {
+    left: calc(var(--left-margin-2) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 0 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page24 {
+    left: calc(var(--left-margin-2) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 0 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page25 {
+    left: calc(var(--left-margin-2) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 1 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page26 {
+    left: calc(var(--left-margin-2) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 1 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page27 {
+    left: calc(var(--left-margin-2) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 1 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page28 {
+    left: calc(var(--left-margin-2) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 1 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page29 {
+    left: calc(var(--left-margin-2) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 2 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page30 {
+    left: calc(var(--left-margin-2) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 2 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page31 {
+    left: calc(var(--left-margin-2) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 2 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page32 {
+    left: calc(var(--left-margin-2) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 2 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page33 {
+    left: calc(var(--left-margin-2) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 3 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page34 {
+    left: calc(var(--left-margin-2) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 3 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page35 {
+    left: calc(var(--left-margin-2) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 3 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page36 {
+    left: calc(var(--left-margin-2) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 3 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page37 {
+    left: calc(var(--left-margin-2) + 0 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 4 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page38 {
+    left: calc(var(--left-margin-2) + 1 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 4 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page39 {
+    left: calc(var(--left-margin-2) + 2 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 4 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+.page40 {
+    left: calc(var(--left-margin-2) + 3 * var(--flat-page-width));
+    top: calc(var(--top-margin) + 4 * var(--flat-page-height));
+    width: var(--flat-page-width);
+    height: var(--flat-page-height);
+}
+
+/* Pages printed upside down (the negative numbers) */
+.page6,
+.page7,
+.page8,
+.page12,
+.page15,
+.page16,
+.page20,
+.page25,
+.page26,
+.page27,
+.page29,
+.page30,
+.page31,
+.page33,
+.page34,
+.page35 {
+    transform-origin: center center;
+    transform: rotate(180deg);
+}
+
+/* the page's aspect ratio, under its number: as in the doubling zine, bold, never less than 14% of the page width */
+.overlay-info span.ratio { font-size: max(.8em, calc(var(--flat-page-width) * .14)); }

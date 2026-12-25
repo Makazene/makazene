@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mak-a-zene: The 32-Page Zine</title>
+<link rel="stylesheet" href="css/template-16-page-spiral.css?v=8fedbef7">
+<link rel="stylesheet" href="css/preview.css?v=585ec086">
+<link rel="stylesheet" href="css/make.css?v=49a0152a">
+<link rel="stylesheet" href="css/main.css?v=cc7cb483">
+<link rel="stylesheet" href="css/editor-accessibility.css?v=cc3d2ab1">
+<link rel="stylesheet" href="../res/css/coloris.min.css?v=1a2db12c" />
+<link rel="stylesheet" href="../res/css/fonts.css?v=764d1f7c">
+<link rel="stylesheet" href="css/zine-look.css?v=f9c24896">
+
+<script src="../res/js/pdf-lib.min.js?v=0fe9d555"></script>
+<script src="../res/js/coloris.min.js?v=84f1290b"></script>
+<script src="../res/js/error-modal.js?v=cfd50576"></script>
+<script src="js/text-layer.js?v=9ee8a2cf"></script>
+<script src="js/editor-utils.js?v=8bdc6d46"></script>
+<script src="js/canvas-view.js?v=f65953e1"></script>
+<script src="js/pdf-helpers.js?v=6f59c08a"></script>
+<script src="js/preview.js?v=ebdde015"></script>
+<script src="js/export-viewer.js?v=bc693f5c"></script>
+<script src="js/foldin-view.js?v=da0a75a5"></script>
+<script src="js/thirtytwo-view.js?v=38e6688a"></script>
+<script src="js/make-view-05.js?v=45e8eaf6"></script>
+</head>
+<body>
+
+    <!-- Dropzones for zine. Ids are the slots of the template; the page shown in each slot is below. Reading the sheet left to right, top to bottom: -->
+    <!-- 20, -19, -18, -back / 21, 22, 23, -25 / -29, -27, -26, -24 / -28, 30, 31, front   (negative = upside down) -->
+    <div id="page1" class="dropzone page1"><div class="overlay-info">page<br><span class="large-text">20</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page2" class="dropzone page2"><div class="overlay-info">page<br><span class="large-text">19</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page3" class="dropzone page3"><div class="overlay-info">page<br><span class="large-text">18</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page4" class="dropzone page4"><div class="overlay-info"><span class="medium-text">Back<br>cover</span><br><span class="ratio">5:7</span></div></div>
+
+    <div id="page5" class="dropzone page5"><div class="overlay-info">page<br><span class="large-text">21</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page6" class="dropzone page6"><div class="overlay-info">page<br><span class="large-text">22</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page7" class="dropzone page7"><div class="overlay-info">page<br><span class="large-text">23</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page8" class="dropzone page8"><div class="overlay-info">page<br><span class="large-text">25</span><br><span class="ratio">5:7</span></div></div>
+
+    <div id="page9" class="dropzone page9"><div class="overlay-info">page<br><span class="large-text">24</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page10" class="dropzone page10"><div class="overlay-info">page<br><span class="large-text">26</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page11" class="dropzone page11"><div class="overlay-info">page<br><span class="large-text">27</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page12" class="dropzone page12"><div class="overlay-info">page<br><span class="large-text">29</span><br><span class="ratio">5:7</span></div></div>
+
+    <div id="page13" class="dropzone page13"><div class="overlay-info">page<br><span class="large-text">28</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page14" class="dropzone page14"><div class="overlay-info">page<br><span class="large-text">30</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page15" class="dropzone page15"><div class="overlay-info">page<br><span class="large-text">31</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page16" class="dropzone page16"><div class="overlay-info"><span class="medium-text">Front<br>cover</span><br><span class="ratio">5:7</span></div></div>
+
+    <!-- Reverse side, as seen from the back (a mirror image of the front). Left to right, top to bottom: -->
+    <!-- -16, -15, -14, -13 / 9, 10, 11, 12 / -8, -7, -6, -5 / 1, 2, 3, 4   (negative = upside down) -->
+    <div id="page17" class="dropzone page17"><div class="overlay-info">page<br><span class="large-text">16</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page18" class="dropzone page18"><div class="overlay-info">page<br><span class="large-text">15</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page19" class="dropzone page19"><div class="overlay-info">page<br><span class="large-text">14</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page20" class="dropzone page20"><div class="overlay-info">page<br><span class="large-text">13</span><br><span class="ratio">5:7</span></div></div>
+
+    <div id="page21" class="dropzone page21"><div class="overlay-info">page<br><span class="large-text">9</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page22" class="dropzone page22"><div class="overlay-info">page<br><span class="large-text">10</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page23" class="dropzone page23"><div class="overlay-info">page<br><span class="large-text">11</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page24" class="dropzone page24"><div class="overlay-info">page<br><span class="large-text">12</span><br><span class="ratio">5:7</span></div></div>
+
+    <div id="page25" class="dropzone page25"><div class="overlay-info">page<br><span class="large-text">8</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page26" class="dropzone page26"><div class="overlay-info">page<br><span class="large-text">7</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page27" class="dropzone page27"><div class="overlay-info">page<br><span class="large-text">6</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page28" class="dropzone page28"><div class="overlay-info">page<br><span class="large-text">5</span><br><span class="ratio">5:7</span></div></div>
+
+    <div id="page29" class="dropzone page29"><div class="overlay-info">page<br><span class="large-text">1</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page30" class="dropzone page30"><div class="overlay-info">page<br><span class="large-text">2</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page31" class="dropzone page31"><div class="overlay-info">page<br><span class="large-text">3</span><br><span class="ratio">5:7</span></div></div>
+    <div id="page32" class="dropzone page32"><div class="overlay-info">page<br><span class="large-text">4</span><br><span class="ratio">5:7</span></div></div>
+
+    <!-- Buttons -->
+    <div id="maker-menu">
+      <button type="button" id="menu-toggle" aria-expanded="false" aria-controls="menu-panel"><span aria-hidden="true">☰</span> Menu</button>
+      <span class="format-name">The 32-Page Zine</span>
+      <div id="menu-panel" hidden>
+        <div id="canvas-controls" role="group" aria-label="View"></div>
+        <div id="makazene-tools" role="group" aria-label="Project"></div>
+        <button type="button" id="bg-button" class="set-background button" onclick="openGlobalBackground()">Global background</button>
+        <button type="button" id="preview-button" class="button" onclick="openPreview()">Preview</button>
+        <button type="button" id="make-button" class="button" onclick="openMake()">Instructions how to make</button>
+        <button type="button" class="to-pdf button" onclick="generatePDF()">Generate pdf</button>
+        <button type="button" id="export-viewer-button" class="button" onclick="exportViewer()">Create shareable zine</button>
+        <div class="menu-navigation">
+          <button type="button" class="instructions button" onclick="openInstructions()">Help</button>
+          <a id="format-link" href="index.html">← Back to zine formats</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Dropdown menu for pages -->
+    <div id="page-menu" style="position:fixed" hidden>
+      <button type="button" class="page-menu-item" onclick="pagemenu_containcover()">Switch between contain/cover for image</button>
+      <button type="button" class="page-menu-item" onclick="pagemenu_removeimage()">Remove image</button>
+      <button type="button" id="page-menu-set-bg" class="page-menu-item" onclick="pagemenu_setbackground()">Set background colour</button>
+    </div>
+
+    <!-- Colour editing -->
+    <input id="coloris-field" type="text" aria-label="Background colour" value="#ffffff"/>
+
+    <!-- Instructions modal -->
+    <div id="instructions-modal" hidden onclick="if(event.target === this) closeInstructions()" role="dialog" aria-modal="true" aria-label="Instructions">
+      <div id="instructions-text">
+        <h1>Mak-a-zene: The 32-Page Zine</h1>
+        <p>Drop images onto the different pages of the zine you want to create. Clicking on a page will open a menu with the following options:</p>
+          <ul>
+            <li><b>Choose image / Replace image:</b> Pick an image file (PNG, JPEG or WebP) from your device to place on the page. This is the way to add images on a phone or tablet, where you cannot drag and drop. Shortcut: double-click a page.</li>
+            <li><b>Switch between contain/cover for image:</b> Once you have added an image to a page, you can use this command to choose whether the image on that page will be scaled to be contained completely in the page, or to cover the whole page. If you want images to cover the whole page without being cropped, use an aspect ratio of 5:7.</li>
+            <li><b>Adjust image:</b> Open a separate preview, drag the photograph (or use arrow keys), pinch with two fingers or a trackpad to resize, or zoom from 5% to 500%, or rotate in 90° steps. Drag partly outside the page or zoom out to reveal the background. Red guides show centre-to-centre alignment. Green guides show image edges aligned with panel edges or centre lines. Dragging or pinching near these alignments snaps independently on each axis. Fit to contain and Fit to cover centre the image at the selected fit, retaining its rotation. Apply keeps the adjustment; Cancel leaves the page unchanged. Reset restores the centred original fit.</li>
+            <li><b>Remove image:</b> You may choose to remove the image.</li>
+            <li><b>Set background colour:</b> You may choose the background colour of a page to show if the page is empty or if the image is set to be contained in the page. You may also set the background colour of all pages using Menu → <i>Global background</i>.</li>
+            <li><b>Hide page information:</b> Hold 'h' to hide the page information in the display.</li>
+          </ul>
+          <p><b>Swap pictures.</b> Hover over a page that has a picture and drag the small arrow handle in its corner onto another page: the two pictures swap places (on an empty page the picture simply moves there). Press Esc while dragging to cancel.</p>
+        <p><b>Menu and canvas.</b> Open <i>☰ Menu</i> in the top bar for zoom, project files, global background, PDF export, help and the zine format list. Drag the canvas or use the arrow keys to pan. Pinch or use <kbd>+</kbd> and <kbd>−</kbd> to zoom. The Zoom in and Zoom out commands keep the menu open for repeated adjustments. Press <kbd>=</kbd> or choose <i>Fit layout</i> to centre the whole zine and close the menu. Escape or a tap outside also closes it.</p>
+        <p><b>Keyboard shortcuts.</b> Use ⌘ on Mac or Ctrl on Windows with <kbd>S</kbd> to save the project, <kbd>O</kbd> to open a project, <kbd>B</kbd> for the global background colour, or <kbd>E</kbd> to generate the PDF. Press <kbd>?</kbd> or click the <b>?</b> at the right of the top bar to open this help; <kbd>?</kbd> or Escape closes it.</p>
+        <p><b>Saving your work:</b> use the <i>Save project</i> button in the menu to download your work as a project file (including your images, their contain/cover settings, image adjustments and background colours). Use <i>Open project</i> to carry on later. A project file only opens in the same zine format it was saved from, and it is stored on your computer, not on the website.</p>
+        
+        <p><b>Preview.</b> Choose Menu → <i>Preview</i> or press <kbd>P</kbd> to see your zine and turn its pages: click ⟨ ⟩, the pages, or use the arrow keys. It goes from the front cover through pages 1 to 16 to the back cover, then opens the back cover in different ways (to the side, up and down) to show pages 18 to 31, and returns to the front cover. Escape, <i>Close preview</i> or <kbd>P</kbd> returns to the editor. The preview shows your current images, adjustments and background colours.</p>
+        <p><b>Create shareable zine.</b> Choose Menu → <i>Create shareable zine</i> (or press <kbd>⌘⇧E</kbd> on a Mac, <kbd>Ctrl+Shift+E</kbd> on Windows) to download a single web page file (named after your zine, e.g. <i>makazene-the-8-page-wonder.html</i>) that shows your zine just as <i>Preview</i> does. The pictures are optimised for the screen and stored inside the file, so you can open it in any browser, or put it online to share your zine.</p>
+        <p><b>Instructions how to make:</b> Choose Menu → <i>Instructions how to make</i> or press <kbd>I</kbd> for an animated folding guide (your own images appear on the pages). It starts with the reverse side up and shows the cuts (solid lines: three slits) and the folds (dashed lines): fold the right column over the third and the left column over the second, make a mountain fold between the two stacks and turn it over, fold the front cover row behind the 24 row, fold the 24 row over the 25 row, fold the back cover row behind it while turning the booklet by 180° so that the front cover is the right way up. Use ⟨ ⟩ or the arrow keys to step; Escape closes.</p>
+        <p>The sheet is printed on both sides. The pages on the right are the reverse side, drawn as you would see them with the sheet turned over, so they form a mirror image of the front.</p>
+        
+        <p>Once done, choose Menu → <i>Generate pdf</i> to generate your pdf file ready to print. The pdf has marks in the margins at the edges of every page row and column; nothing is drawn on the pages themselves, so no cut lines show. Use these marks and <i>Instructions how to make</i> to see where to cut the three slits and where to fold. <b>Print the pdf on A3 paper, double-sided, flip along long edge.</b></p>
+        
+        <p>You can send any comments and bug reports to <a href="https://www.instagram.com/gordonpaceflores/" target="_blank" rel="noopener noreferrer">@gordonpaceflores</a>.</p>
+        <br>
+      </div>
+    </div>
+<script src="js/maker-common.js?v=25d29a5a"></script>
+<script>
+  // Preview: page number → panel id (F and B are the front and back covers)
+  window.PREVIEW_THIRTYTWO = { pages: {
+    F: 'page16', B: 'page4',
+    1: 'page29', 2: 'page30', 3: 'page31', 4: 'page32', 5: 'page28', 6: 'page27', 7: 'page26', 8: 'page25',
+    9: 'page21', 10: 'page22', 11: 'page23', 12: 'page24', 13: 'page20', 14: 'page19', 15: 'page18', 16: 'page17',
+    18: 'page3', 19: 'page2', 20: 'page1', 21: 'page5', 22: 'page6', 23: 'page7', 24: 'page9', 25: 'page8',
+    26: 'page10', 27: 'page11', 28: 'page13', 29: 'page12', 30: 'page14', 31: 'page15' } };
+</script>
+<script>
+  // Handle generation of pdf output
+  async function generatePDF() {
+    const { rgb } = PDFLib;
+
+    // Printing setup. The file name says which edge to flip on, so it always matches the duplex setting.
+    const flip_edge = 'long';     // 'long' or 'short'
+    const duplex = flip_edge === 'long' ? PDFLib.Duplex.DuplexFlipLongEdge : PDFLib.Duplex.DuplexFlipShortEdge;
+    const paper = 'A3';
+
+    // Create document
+    const pdf_doc = await createPdfDocument(duplex);
+
+    // Two upright A3 sheets (points): 842 × 1191. The reverse side of the zine comes first, the front second. With a flip on the long edge the top-left cell of the reverse side is behind the top-right cell of the front (e.g. page -16 behind the back cover, page 1 behind the front cover).
+    const pdf_page_reverse = addPdfSheet(pdf_doc, true);
+    const pdf_page = addPdfSheet(pdf_doc, true);
+
+    const { width, height } = pdf_page.getSize();
+
+    const margin_for_cutlines = 
+      pdfCssNumber('--pdf-margin');
+    // The pages are 5:7, four across and four down, centred on the sheet (the sheet is a little taller than 5:7 needs)
+    const miniPageSize = { 
+      width: (width-margin_for_cutlines*2)/4, 
+      height: (width-margin_for_cutlines*2)/4 * 7/5
+    }
+    const gridBottom = (height - 4*miniPageSize.height) / 2;
+
+    // A. Cut/fold marks in the margins; both sides get the same marks, in the same places.
+    function drawCutMarks(page) {
+      for (var i=0; i<=4; i++) {
+        drawCutLine(page, { x: 0, y: gridBottom+i*miniPageSize.height }, { x: margin_for_cutlines, y: gridBottom+i*miniPageSize.height });
+        drawCutLine(page, { x: width, y: gridBottom+i*miniPageSize.height }, { x: width-margin_for_cutlines, y: gridBottom+i*miniPageSize.height });
+      }
+      for (var j=0; j<=4; j++) {
+        drawCutLine(page, { x: margin_for_cutlines+j*miniPageSize.width, y: gridBottom-margin_for_cutlines }, { x: margin_for_cutlines+j*miniPageSize.width, y: gridBottom });
+        drawCutLine(page, { x: margin_for_cutlines+j*miniPageSize.width, y: gridBottom+4*miniPageSize.height }, { x: margin_for_cutlines+j*miniPageSize.width, y: gridBottom+4*miniPageSize.height+margin_for_cutlines });
+      }
+    }
+    drawCutMarks(pdf_page_reverse);
+    drawCutMarks(pdf_page);
+
+    // B. Draw the cells of one side (the same 4 × 4 grid, inside the same margin, on both sides). `slots` are the ids of the dropzones shown in the cells, left to right, top to bottom;
+    //    `turned` is 1 for the pages printed upside down (negative in the layout).
+    async function drawSide(page, slots, turned) {
+      for (var k=0; k<16; k++) {
+        var p = slots[k];
+        var miniPagePos = {
+          x: margin_for_cutlines+miniPageSize.width*(k%4),
+          y: gridBottom+miniPageSize.height*(3-Math.floor(k/4))
+        };
+        const [r, g, b] = backgroundRgb(document.getElementById('page'+p));
+        page.drawRectangle({
+          x: miniPagePos.x,
+          y: miniPagePos.y,
+          width: miniPageSize.width,
+          height: miniPageSize.height,
+          color: rgb(r/255,g/255,b/255)
+        });
+        await placeImageInPDF(
+          pdf_doc, page,
+          document.getElementById('page'+p), turned[k],
+          miniPagePos.x, miniPagePos.y,
+          miniPageSize.width, miniPageSize.height
+        );
+      }
+    }
+
+    // Reverse side, first page of the pdf: seen from the back, in the order of slots 17 to 32:
+    // -16, -15, -14, -13 / 9, 10, 11, 12 / -8, -7, -6, -5 / 1, 2, 3, 4
+    await drawSide(pdf_page_reverse,
+      [17, 18, 19, 20,   21, 22, 23, 24,   25, 26, 27, 28,   29, 30, 31, 32],
+      [ 1,  1,  1,  1,    0,  0,  0,  0,    1,  1,  1,  1,    0,  0,  0,  0]);
+
+    // Front, second page of the pdf: 20, -19, -18, -back / 21, 22, 23, -25 / -29, -27, -26, -24 / -28, 30, 31, front
+    // (the third row runs right to left in the template's numbering)
+    await drawSide(pdf_page,
+      [1, 2, 3, 4,   5, 6, 7, 8,   12, 11, 10, 9,   13, 14, 15, 16],
+      [0, 1, 1, 1,   0, 0, 0, 1,    1,  1,  1, 1,    1,  0,  0,  0]);
+
+    // Save + download
+    await downloadPdf(pdf_doc, `makazene-${paper}-double-sided-flip-on-${flip_edge}-edge.pdf`);
+  }
+</script>
+
+</body>
+</html>

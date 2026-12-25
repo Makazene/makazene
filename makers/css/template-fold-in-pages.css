@@ -1,0 +1,166 @@
+/* Global variables */
+:root {
+    /* Margin where cutlines are drawn */
+    --pdf-margin: 10;
+    /* A3 */
+    --pdf-width: 1190;
+    --pdf-height: 842;
+    /* Ratio of minipages h:w */
+    --page-ratio: calc(7 / 5);
+
+    --flat-page-width: 10vw;
+    --flat-page-height: calc(var(--page-ratio) * var(--flat-page-width));
+    
+    --skew-angle: 20deg;
+    --skewed-page-width: calc(cos(var(--skew-angle)) * var(--flat-page-width)); 
+    --skewed-page-height: 
+        calc((var(--flat-page-height) + sin(var(--skew-angle))*var(--flat-page-width))); 
+    
+    --left-margin: calc(
+        ( 100vw - 
+            4 * var(--flat-page-width) - 
+            4 * var(--skewed-page-width)
+        ) / 2.25
+    );
+    --top-margin: calc((100vh - var(--skewed-page-height) * 2) / 2);
+}
+
+/* Individual pages positions and skews */
+.page1 {
+    left:var(--left-margin);
+    top:var(--top-margin);
+
+    width: calc(2 * var(--flat-page-width));
+    height: var(--flat-page-height);
+
+    transform-origin: center center;            
+    transform: rotate(180deg);
+}
+.page2 {
+    top:var(--top-margin);
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width));
+
+    height: var(--flat-page-height);
+    width: var(--skewed-page-width);
+
+    transform-origin: center middle;
+    transform: 
+        rotate(180deg)
+        skewY(calc(-1 * var(--skew-angle))) 
+        translate(0,calc(sin(var(--skew-angle))*var(--flat-page-width)/2));
+}
+.page3 {
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width) + var(--skewed-page-width));
+    top:var(--top-margin);
+
+    height: var(--flat-page-height);
+    width: var(--skewed-page-width);
+
+    transform-origin: center middle;
+    transform: 
+        rotate(180deg)
+        skewY(var(--skew-angle)) 
+        translate(0,calc(sin(var(--skew-angle))*var(--flat-page-width)/2));
+}
+.page4 {
+    top:var(--top-margin);
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width) + 2 * var(--skewed-page-width));
+
+    height: var(--flat-page-height);
+    width: var(--skewed-page-width);
+
+    transform-origin: center middle;
+    transform: 
+        rotate(180deg)
+        skewY(calc(-1 * var(--skew-angle))) 
+        translate(0,calc(sin(var(--skew-angle))*var(--flat-page-width)/2));
+}
+.page5 {
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width) + 3 * var(--skewed-page-width));
+    top:var(--top-margin);
+
+    height: var(--flat-page-height);
+    width: var(--skewed-page-width);
+
+    transform-origin: center middle;
+    transform: 
+        rotate(180deg)
+        skewY(var(--skew-angle)) 
+        translate(0,calc(sin(var(--skew-angle))*var(--flat-page-width)/2));
+}
+.page6 {
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width) + 4*var(--skewed-page-width));
+    top:var(--top-margin);
+
+    width: calc(2 * var(--flat-page-width));
+    height: var(--flat-page-height);
+
+    transform-origin: center center;            
+    transform: rotate(180deg);
+}
+
+
+
+.page7 {
+    left:var(--left-margin);
+    top: calc(var(--top-margin) + var(--flat-page-height));
+
+    width: calc(2 * var(--flat-page-width));
+    height: var(--flat-page-height);
+}
+.page8 {
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width));
+    top:calc(var(--top-margin) + var(--flat-page-height));
+
+    height: var(--flat-page-height);
+    width: var(--skewed-page-width);
+
+    transform-origin: left top;            
+    transform: skewY(var(--skew-angle));
+}
+.page9 {
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width) + var(--skewed-page-width));
+    top:calc(var(--top-margin) + var(--flat-page-height));
+
+    height: var(--flat-page-height);
+    width: var(--skewed-page-width);
+
+    transform-origin: right top;            
+    transform: skewY(calc(-1*var(--skew-angle)));
+}
+.page10 {
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width) + 2 * var(--skewed-page-width));
+    top:calc(var(--top-margin) + var(--flat-page-height));
+
+    height: var(--flat-page-height);
+    width: var(--skewed-page-width);
+
+    transform-origin: left top;            
+    transform: skewY(var(--skew-angle));
+}
+.page11 {
+    left:calc(var(--left-margin) + 2 * var(--flat-page-width) + 3 * var(--skewed-page-width));
+    top:calc(var(--top-margin) + var(--flat-page-height));
+
+    height: var(--flat-page-height);
+    width: var(--skewed-page-width);
+
+    transform-origin: right top;            
+    transform: skewY(calc(-1*var(--skew-angle)));
+}
+
+
+.page12 {
+    left:calc(
+        var(--left-margin) + 
+        2 * var(--flat-page-width) + 
+        4 * var(--skewed-page-width)
+    );
+    top:calc(var(--top-margin) + var(--flat-page-height));
+
+    width: calc(2 * var(--flat-page-width));
+    height: var(--flat-page-height);
+}
+
+/* the page's aspect ratio, under its number: as in the doubling zine, bold, never less than 14% of the page width */
+.overlay-info span.ratio { font-size: max(.8em, calc(var(--flat-page-width) * .14)); }

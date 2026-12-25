@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mak-a-zene: Cube face image transformer</title>
+    <link rel="stylesheet" href="../../res/css/space-grotesk.css?v=4fe88484" />
+    <link rel="stylesheet" href="./styles.css?v=da152fe6" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Cube Image Transformer</p>
+          <h1>Turn one square image into three cube-face anamorphic panels.</h1>
+          <p class="lede">
+            Drop in a square image and this tool remaps it into three square
+            textures for the inner faces of a cube so the picture reconstructs
+            from the viewing corner.
+          </p>
+        </div>
+        <label
+          id="dropzone"
+          class="dropzone hero-dropzone"
+          for="fileInput"
+          aria-label="Upload a square image"
+        >
+          <input
+            id="fileInput"
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+          />
+          <img
+            id="dropzonePreview"
+            class="dropzone-preview"
+            alt="Uploaded source image preview"
+          />
+          <span class="dropzone-copy">
+            <span class="dropzone-title">Drop a square image here</span>
+            <span class="dropzone-subtitle">
+              or click to choose a PNG, JPG, or WebP
+            </span>
+          </span>
+        </label>
+      </section>
+
+      <section class="workspace">
+        <div class="panel controls">
+          <div class="control-group">
+            <label for="resolutionRange">Output resolution</label>
+            <div class="range-row">
+              <input
+                id="resolutionRange"
+                type="range"
+                min="512"
+                max="2048"
+                step="128"
+                value="1024"
+              />
+              <span id="resolutionValue">1024 px</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Parameters</label>
+            <figure class="cube-legend">
+              <img src="./cube.png" alt="Cube diagram illustrating alpha, beta, and gamma regions" />
+              <figcaption>
+                α, β, and γ split the cube corner geometry shown here, so the shared slider directly controls those three regions.
+              </figcaption>
+            </figure>
+            <div class="parameter-stack">
+              <div class="range-block">
+                <div class="range-label-row">
+                  <label>α / β / γ</label>
+                </div>
+                <div class="multi-slider">
+                  <div class="multi-slider-track">
+                    <div id="segmentAlpha" class="segment segment-alpha"></div>
+                    <div id="segmentBeta" class="segment segment-beta"></div>
+                    <div id="segmentGamma" class="segment segment-gamma"></div>
+                    <input
+                      id="alphaGammaRange"
+                      class="multi-thumb alpha-thumb"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.001"
+                      value="0.100"
+                    />
+                    <input
+                      id="betaGammaRange"
+                      class="multi-thumb beta-thumb"
+                      type="range"
+                      min="0"
+                      max="1"
+                      step="0.001"
+                      value="0.550"
+                    />
+                  </div>
+                  <div class="triple-values">
+                    <span class="value-alpha">α: <strong id="alphaValue">0.100</strong></span>
+                    <span class="value-beta">β: <strong id="betaValue">0.450</strong></span>
+                    <span class="value-gamma">γ: <strong id="gammaValue">0.450</strong></span>
+                  </div>
+                </div>
+              </div>
+              <div class="range-block">
+                <div class="range-label-row">
+                  <label for="deltaRange">δ</label>
+                  <span id="deltaValue">0.400</span>
+                </div>
+                <input
+                  id="deltaRange"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.001"
+                  value="0.400"
+                />
+              </div>
+            </div>
+            <p class="constraint-note">
+              α + β + γ = 1 stays locked by the shared slider, and δ is kept at or below β.
+            </p>
+          </div>
+
+          <div class="actions">
+            <button id="downloadZipButton" disabled>Download ZIP</button>
+            <button id="downloadAllButton" class="ghost" disabled>
+              Download PNGs
+            </button>
+          </div>
+
+          <p class="note">
+            Best results come from a square source image. Non-square uploads are
+            center-cropped to a square automatically.
+          </p>
+
+          <p class="note">You can send any comments and bug reports to <a href="https://www.instagram.com/gordonpaceflores/" target="_blank" rel="noopener noreferrer">@gordonpaceflores</a>.</p>
+        </div>
+
+        <div class="panel preview-panel">
+          <div class="preview-grid">
+            <figure class="preview-card">
+              <figcaption>Cube Preview</figcaption>
+              <canvas id="sourceCanvas" width="512" height="512"></canvas>
+            </figure>
+            <figure class="preview-card">
+              <figcaption>Face A · Right wall</figcaption>
+              <canvas id="faceCanvasA" width="512" height="512"></canvas>
+            </figure>
+            <figure class="preview-card">
+              <figcaption>Face B · Left wall</figcaption>
+              <canvas id="faceCanvasB" width="512" height="512"></canvas>
+            </figure>
+            <figure class="preview-card">
+              <figcaption>Face C · Floor</figcaption>
+              <canvas id="faceCanvasC" width="512" height="512"></canvas>
+            </figure>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script src="../../res/js/error-modal.js?v=cfd50576"></script>
+    <script type="module" src="./app.js?v=17f9fef8"></script>
+  </body>
+</html>

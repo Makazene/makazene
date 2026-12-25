@@ -1,0 +1,39 @@
+/* The "doubling" zine. Unit u: the front and back covers are 7u x 10u (7:10, portrait).
+   Poster 1 = two covers side by side (14u x 10u, 7:5); poster 2 = two poster 1s on top of each other (14u x 20u, 7:10);
+   poster 3 = two poster 2s side by side (28u x 20u, 7:5). */
+:root {
+    --pdf-margin: 10;
+    /* A4 landscape */
+    --pdf-width: 842;
+    --pdf-height: 595;
+    --u: 1.45vw;
+    --gap: var(--u);
+
+    --flat-page-width: calc(7 * var(--u));
+    --flat-page-height: calc(10 * var(--u));
+
+    /* Three columns: covers (7u), posters 1 + 2 (14u), poster 3 (28u). */
+    --total-width: calc(7 * var(--u) + 14 * var(--u) + 28 * var(--u) + 2 * var(--gap));
+    --total-height: calc(31 * var(--u));
+    --left-margin: calc((100vw - var(--total-width)) / 2);
+    --top-margin: calc(10vh);
+
+    --col1: var(--left-margin);
+    --col2: calc(var(--left-margin) + 7 * var(--u) + var(--gap));
+    --col3: calc(var(--left-margin) + 21 * var(--u) + 2 * var(--gap));
+}
+
+/* Covers: stacked, centred on the height of the poster 1 + poster 2 column */
+.page1 { left: var(--col1); top: calc(var(--top-margin) + 5 * var(--u)); width: calc(7 * var(--u)); height: calc(10 * var(--u)); }
+.page2 { left: var(--col1); top: calc(var(--top-margin) + 5 * var(--u) + 10 * var(--u) + var(--gap)); width: calc(7 * var(--u)); height: calc(10 * var(--u)); }
+/* Poster 1 over poster 2 */
+.page3 { left: var(--col2); top: var(--top-margin); width: calc(14 * var(--u)); height: calc(10 * var(--u)); }
+.page4 { left: var(--col2); top: calc(var(--top-margin) + 10 * var(--u) + var(--gap)); width: calc(14 * var(--u)); height: calc(20 * var(--u)); }
+/* Poster 3 */
+.page5 { left: var(--col3); top: calc(var(--top-margin) + 5.5 * var(--u)); width: calc(28 * var(--u)); height: calc(20 * var(--u)); }
+
+/* Labels grow with the area they sit in */
+.page3 .overlay-info, .page4 .overlay-info, .page5 .overlay-info { font-size: calc(var(--u) * 1.6); }
+.page1 .overlay-info, .page2 .overlay-info { font-size: calc(var(--u) * 1.3); }
+.overlay-info .name { display: block; font-size: 1em; }
+.overlay-info .ratio { display: block; font-size: .8em; }

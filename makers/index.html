@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="../res/css/fonts.css?v=764d1f7c">
+        <script>document.documentElement.classList.add('js');</script>
+        <title>Mak-a-zene: Make a zine</title>
+        <link rel="stylesheet" href="../res/css/front.css?v=22850996">
+        <link rel="stylesheet" href="../res/css/book.css?v=0c70cbf3">
+        <style>
+            /* shown only when the page is opened locally: which makers have a preview (P) and instructions (I) */
+            .dev-badge { display: inline-block; margin-left: .45em; min-width: 1.35em; padding: 0 .3em; border: 1px solid currentColor; border-radius: .7em; font: 600 .7em/1.5 system-ui, sans-serif; text-align: center; opacity: .65; vertical-align: .15em; }
+        </style>
+    </head>
+    <body>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+            <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>
+        </svg>
+
+        <div class="menu-layout">
+            <main class="zine side">
+                <span class="tape a" aria-hidden="true"></span>
+                <span class="tape b" aria-hidden="true"></span>
+
+                <p class="issue"><a href="../index.html">← Home</a><span>Issue no. 1</span></p>
+
+                <h1 class="stamp">mak-a-zene</h1>
+
+                <nav aria-label="Zine formats">
+                    <ol class="contents">
+                        <li data-art data-facts="A4 sheet|8 pages|hidden poster|one cut">
+                            <a href="index01.html">The 8-page wonder</a>
+                            <p class="desc">Eight pages and a hidden poster out of one A4 sheet. Make a single cut, fold along the middle, and it collapses into a pocket booklet.</p>
+                        </li>
+                        <li data-art data-facts="A3 sheet|8 landscape pages|hidden poster|one cut">
+                            <a href="index11.html">The 8-page landscape wonder</a>
+                            <p class="desc">The same one-cut trick, but with wide 7:5 pages on an A3 sheet. Made for panoramas and landscape photographs.</p>
+                        </li>
+                        <li data-art data-facts="A4 sheet|8 square pages|hidden poster|one cut">
+                            <a href="index14.html">The 8-page square wonder</a>
+                            <p class="desc">Square pages, cut and folded from an A4 sheet. Your 1:1 pictures fit without cropping.</p>
+                        </li>
+                        <li data-art data-facts="A4 sheet|12 pages|hidden poster|print both sides">
+                            <a href="index02.html">The 12-page wonder</a>
+                            <p class="desc">Twelve pages from one A4 sheet: a longer cut, and a fold down into a booklet. Unfold it to find the hidden poster.</p>
+                        </li>
+                        <li data-art data-facts="A4 sheet|16 pages|print both sides|one T-cut">
+                            <a href="index03.html">The 16-page zine #1</a>
+                            <p class="desc">Sixteen pages printed on both sides of one A4 sheet, cut with a single T and folded in three steps.</p>
+                        </li>
+                        <li data-art data-facts="A4 sheet|16 pages|hidden poster">
+                            <a href="index04.html">The 16-page zine #2</a>
+                            <p class="desc">Sixteen pages on one side of an A4 sheet and a poster on the back. With a window cut and fold.</p>
+                        </li>
+                        <li data-art data-facts="A3 sheet|16 pages|hidden poster|two slits">
+                            <a href="index15.html">The 16-page zine #3</a>
+                            <p class="desc">Sixteen pages and a hidden poster from one A3 sheet: two slits open into diamonds, and the zine folds closed into a cross.</p>
+                        </li>
+                        <li data-art data-facts="A4 sheet|24 square pages|hidden poster|slits">
+                            <a href="index18.html">The 24-square-page zine</a>
+                            <p class="desc">Twenty-four square pages on one side of an A4 sheet, a 6×4 grid with a pattern of slits, and a hidden poster on the back.</p>
+                        </li>
+                        <li data-art data-facts="A4 sheet|2 covers|3 posters|print both sides">
+                            <a href="index16.html">The doubling zine</a>
+                            <p class="desc">A front and back cover and three posters, each double the size of the last, folded from one A4 sheet.</p>
+                        </li>
+                        <li data-art data-facts="A3 sheet|40 pages|both sides|spiral cut">
+                            <a href="index17.html">The 40-page spiral zine</a>
+                            <p class="desc">Forty pages on one A3 sheet: a 4×5 grid of pages on each side, printed double-sided, with a spiral cut.</p>
+                        </li>
+                        <li data-art data-facts="A3 sheet|32 pages|both sides">
+                            <a href="index05.html">The 32-page zine</a>
+                            <p class="desc">Thirty-two pages on one A3 sheet: a 4×4 grid of pages on each side, printed double-sided.</p>
+                        </li>
+                        <li data-art data-facts="A4 sheet|6 faces|flaps tuck in">
+                            <a href="index06.html">The foldable cube</a>
+                            <p class="desc">Six faces, six pictures. Fold every flap inwards and close the faces one after another to make a cube you can hold.</p>
+                        </li>
+                        <li data-art data-facts="A3 sheet|18 square faces|flaps to glue">
+                            <a href="index07.html">The foldable rhombicuboctahedron #1</a>
+                            <p class="desc">Eighteen square faces on a single sheet curl into a ball of squares and triangles. Fold into a rhombicuboctahedron.</p>
+                        </li>
+                        <li data-art data-facts="18 square faces|flaps to glue">
+                            <a href="index08.html">The foldable rhombicuboctahedron #2</a>
+                            <p class="desc">Eighteen square faces on a single sheet curl into a ball of squares and triangles. Fold into an alternative rhombicuboctahedron.</p>
+                        </li>
+                        <li data-art data-facts="A3 sheet|4 parts to glue">
+                            <a href="index09.html">The carousel</a>
+                            <p class="desc">Print four parts, cut them out and glue them together by their matching letters. They stand up as a carousel with pictures on its floors and walls, foldable into a booklet.</p>
+                        </li>
+                        <li data-art data-facts="A3 sheet|4 parts to glue|bigger faces">
+                            <a href="index10.html">The BIG carousel</a>
+                            <p class="desc">The same carousel, but bigger. Bigger and better.</p>
+                        </li>
+                        <li data-art data-facts="A4 sheet|4 square images|cut, fold and glue">
+                            <a href="index12.html">The neverending zine</a>
+                            <p class="desc">A zine that folds continuously through its four square pictures, round and round. Print double-sided, then cut, fold and glue.</p>
+                        </li>
+                        <li data-art data-facts="8 pages|glue 3 joints|pages fold in">
+                            <a href="index13.html">The fold-in-pages zine</a>
+                            <p class="desc">One sheet is folded into an 8-page booklet, with four special tucked-in landscape pages.</p>
+                        </li>
+                    </ol>
+                </nav>
+
+                <p class="about">Send comments and bug reports to <a href="https://www.instagram.com/gordonpaceflores/" target="_blank" rel="noopener noreferrer">@gordonpaceflores</a>.</p>
+            </main>
+
+            <section id="book" class="book" aria-label="Zine formats, one per spread">
+                <div class="spread">
+                    <div class="page left"></div>
+                    <div class="page right"></div>
+                    <div class="leaf" hidden><div class="face front page"></div><div class="face back page"></div></div>
+                </div>
+                <div class="controls">
+                    <button type="button" id="book-prev" aria-label="Previous zine">←</button>
+                    <span id="book-count" aria-live="polite"></span>
+                    <button type="button" id="book-next" aria-label="Next zine">→</button>
+                </div>
+            </section>
+
+            <p class="about about-foot">Send comments and bug reports to <a href="https://www.instagram.com/gordonpaceflores/" target="_blank" rel="noopener noreferrer">@gordonpaceflores</a>.</p>
+        </div>
+
+        <script>
+            // Opened from disk or a local server (not from the website): mark the zines that have a preview (P) and instructions (I).
+            if (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+                const has = {
+                    'index01.html': 'PI', 'index11.html': 'PI', 'index14.html': 'PI', 'index02.html': 'PI', 'index03.html': 'PI',
+                    'index04.html': 'PI', 'index05.html': 'PI', 'index06.html': 'PI', 'index07.html': 'PI', 'index08.html': 'PI',
+                    'index09.html': 'PI', 'index10.html': 'PI', 'index12.html': '', 'index13.html': 'PI', 'index15.html': 'PI', 'index16.html': 'PI', 'index17.html': 'PI', 'index18.html': 'PI'
+                };
+                for (const li of document.querySelectorAll('li[data-art]')) {
+                    const a = li.querySelector('a'), f = has[a.getAttribute('href')] || '';
+                    const add = (letter, title) => { const b = document.createElement('span'); b.className = 'dev-badge'; b.textContent = letter; b.title = title; a.after(b); };
+                    if (f.includes('I')) add('I', 'Has instructions how to make');
+                    if (f.includes('P')) add('P', 'Has a preview');
+                }
+            }
+        </script>
+        <script src="../res/js/menu-book.js?v=1b54d2d0"></script>
+        <script src="../res/js/stamp.js?v=69fb51c0"></script>
+    </body>
+</html>

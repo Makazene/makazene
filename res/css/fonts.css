@@ -1,0 +1,17 @@
+@font-face {
+  font-family: "Stam Pete";
+  src: url("../fonts/stampete.woff2") format("woff2"),
+       url("../fonts/stampete.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* Handwriting for the page counts in the "Make a zine" book (Caveat, SIL Open Font License; see fonts/Caveat-OFL.txt) */
+@font-face {
+  font-family: "Caveat";
+  src: url("../fonts/caveat-latin-700-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="stylesheet" href="../res/css/fonts.css?v=764d1f7c">
+        <script>document.documentElement.classList.add('js');</script>
+        <title>Mak-a-zene: Helper tools</title>
+        <link rel="stylesheet" href="../res/css/front.css?v=22850996">
+        <link rel="stylesheet" href="../res/css/book.css?v=0c70cbf3">
+    </head>
+    <body>
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+            <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>
+        </svg>
+
+        <div class="menu-layout">
+            <main class="zine side">
+                <span class="tape a" aria-hidden="true"></span>
+                <span class="tape b" aria-hidden="true"></span>
+
+                <p class="issue"><a href="../index.html">← Home</a><span>Issue no. 1</span></p>
+
+                <h1 class="stamp">mak-a-zene</h1>
+
+                <nav aria-label="Helper tools">
+                    <ol class="contents">
+                        <li data-art data-go="Open this tool" data-facts="one square image|3 faces|print and fold">
+                            <a href="cube-mapper/index.html">Cube mapper</a>
+                            <p class="desc">Turns one square picture into the three faces of an inside cube corner. Seen from the right spot, the faces join up into the whole picture again.</p>
+                        </li>
+                        <li data-art data-go="Open this tool" data-facts="crop|resize|rotate|flip|split">
+                            <a href="image-manipulator/index.html">Image manipulation</a>
+                            <p class="desc">Get a picture ready for a zine. Crop it to a page ratio, make it bigger or smaller, rotate and flip it, set a background colour, and split it into sub-images to download.</p>
+                        </li>
+                        <li data-art data-go="Open this tool" data-facts="two images|blend modes|opacity">
+                            <a href="image-overlay/index.html">Image overlay</a>
+                            <p class="desc">Lay one picture over another. Move, scale and rotate each layer, choose how they blend and how see-through the top one is, then export the result.</p>
+                        </li>
+                    </ol>
+                </nav>
+
+                <p class="about">Send comments and bug reports to <a href="https://www.instagram.com/gordonpaceflores/" target="_blank" rel="noopener noreferrer">@gordonpaceflores</a>.</p>
+            </main>
+
+            <section id="book" class="book" aria-label="Helper tools, one per spread">
+                <div class="spread">
+                    <div class="page left"></div>
+                    <div class="page right"></div>
+                    <div class="leaf" hidden><div class="face front page"></div><div class="face back page"></div></div>
+                </div>
+                <div class="controls">
+                    <button type="button" id="book-prev" aria-label="Previous tool">←</button>
+                    <span id="book-count" aria-live="polite"></span>
+                    <button type="button" id="book-next" aria-label="Next tool">→</button>
+                </div>
+            </section>
+
+            <p class="about about-foot">Send comments and bug reports to <a href="https://www.instagram.com/gordonpaceflores/" target="_blank" rel="noopener noreferrer">@gordonpaceflores</a>.</p>
+        </div>
+
+        <script src="../res/js/menu-book.js?v=1b54d2d0"></script>
+        <script src="../res/js/stamp.js?v=69fb51c0"></script>
+    </body>
+</html>

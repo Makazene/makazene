@@ -1,0 +1,175 @@
+/* The "Make a zine" menu: contents sheet on the left, a book you can leaf through on the right. */
+body { display: block; padding: clamp(1.2rem, 4vw, 3rem) 1rem 3rem; }
+
+.menu-layout {
+    width: min(100%, 78rem);
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(17rem, 23rem) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: start;
+}
+
+html:not(.js) .book { display: none; }
+html:not(.js) .menu-layout { grid-template-columns: minmax(0, 40rem); justify-content: center; }
+
+/* contents sheet */
+.zine.side { width: 100%; padding: 1.6rem 1.4rem 1.4rem; }
+.zine.side h1.stamp { font-size: clamp(2.2rem, 9vw, 2.9rem); margin: .4rem 0 1.2rem; }
+.issue a { color: var(--ink); text-decoration: none; }
+.issue a:hover { background: var(--red); color: var(--paper); }
+.contents { list-style: none; margin: 0; padding: 0; counter-reset: n; }
+.contents li { counter-increment: n; display: flex; flex-wrap: wrap; align-items: baseline; border-top: 1px dashed rgba(0,0,0,.35); }
+.contents li:first-child { border-top: 0; }
+.contents a {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: .55rem;
+    padding: .38rem .1rem;
+    color: var(--ink);
+    text-decoration: none;
+    font-size: 1rem;
+    line-height: 1.25;
+    font-weight: 700;
+}
+.contents a::before { content: counter(n); width: 1.5em; flex: none; text-align: right; font-weight: 400; opacity: .7; }
+.contents a[aria-current] { background: var(--ink); color: var(--paper); }
+.contents a:hover { background: var(--red); color: var(--paper); }
+.contents a:focus-visible { outline: none; }
+.contents .dev-badge { margin-left: .3em; }
+/* the descriptions are only needed when scripting is off; the book shows them otherwise */
+.js .contents .desc { display: none; }
+.contents .desc { flex-basis: 100%; margin: 0 0 .6rem 2.2rem; font-size: .85rem; font-weight: 400; }
+.zine.side .about { margin-top: 1.4rem; font-size: .85rem; }
+
+/* the book */
+.book { position: sticky; top: 1.2rem; }
+.book { touch-action: pan-y; }   /* sideways swipes turn the page (menu-book.js); vertical drags still scroll */
+.spread {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    aspect-ratio: 8 / 5;
+    width: 100%;
+    min-height: 29rem;                                   /* in a narrow window the pages grow taller than 4:5 rather than cut off the text and the "Make this zine" button */
+    perspective: 2400px;
+    filter: drop-shadow(0 12px 18px rgba(0,0,0,.28));
+}
+.page {
+    position: relative;
+    overflow: hidden;
+    background: var(--paper);
+    padding: clamp(.8rem, 2.2vw, 1.6rem);
+    min-width: 0;
+}
+.page.left  { border-radius: 6px 0 0 6px; box-shadow: inset -22px 0 24px -18px rgba(0,0,0,.28), inset 3px 0 0 rgba(0,0,0,.08); }
+.page.right { border-radius: 0 6px 6px 0; box-shadow: inset 22px 0 24px -18px rgba(0,0,0,.28), inset -3px 0 0 rgba(0,0,0,.08); }
+.page::before {                                          /* photocopy grain, as on the contents sheet */
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .35 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
+}
+.art { display: block; width: 100%; height: 100%; }
+.pno { position: absolute; bottom: .55rem; font-size: .8rem; opacity: .7; }
+.left .pno { left: 1rem; }
+.right .pno { right: 1rem; }
+
+.text { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: .8rem; }
+.kicker { margin: 0; font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.ztitle {
+    margin: 0;
+    font-family: 'Stam Pete', 'Courier New', monospace;
+    font-weight: 400;
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    line-height: 1.1;
+    display: block;
+    transform: rotate(-1deg);
+    border: 0;
+}
+.text .desc { margin: 0; font-size: clamp(.85rem, 1.25vw, 1rem); line-height: 1.5; }
+.facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .35rem; }
+.facts li {                                              /* label-maker strips */
+    background: var(--ink); color: var(--paper);
+    font-size: .72rem; letter-spacing: .06em; text-transform: uppercase;
+    padding: .15rem .5rem; transform: rotate(-.6deg);
+}
+.facts li:nth-child(even) { transform: rotate(.7deg); background: var(--red); }
+.go {
+    align-self: flex-start;
+    margin-top: .3rem;
+    padding: .45rem .9rem;
+    color: var(--ink);
+    background: var(--tape);
+    font-weight: 700;
+    text-decoration: none;
+    transform: rotate(-1deg);
+    box-shadow: 0 1px 2px rgba(0,0,0,.2);
+}
+.go:hover { background: var(--red); color: var(--paper); }
+.go:focus-visible { outline: none; }
+
+/* the turning leaf */
+.leaf { position: absolute; top: 0; width: 50%; height: 100%; transform-style: preserve-3d; transition: transform var(--flip, .65s) cubic-bezier(.45,.05,.3,1); z-index: 3; }
+.leaf[hidden] { display: none; }
+.leaf.fwd { left: 50%; transform-origin: left center; }
+.leaf.fwd.turning { transform: rotateY(-180deg); }
+.leaf.back-dir { left: 0; transform-origin: right center; }
+.leaf.back-dir.turning { transform: rotateY(180deg); }
+.leaf .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.leaf .back { transform: rotateY(180deg); }
+.leaf .face.front { border-radius: 0 6px 6px 0; }
+.leaf.back-dir .face.front { border-radius: 6px 0 0 6px; box-shadow: inset -22px 0 24px -18px rgba(0,0,0,.28); }
+.leaf.fwd .face.front { box-shadow: inset 22px 0 24px -18px rgba(0,0,0,.28); }
+.leaf.fwd .back { border-radius: 6px 0 0 6px; box-shadow: inset -22px 0 24px -18px rgba(0,0,0,.28); }
+.leaf.back-dir .back { border-radius: 0 6px 6px 0; box-shadow: inset 22px 0 24px -18px rgba(0,0,0,.28); }
+
+.controls { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1rem; }
+.controls button {
+    font: inherit; font-size: 1.2rem; line-height: 1; padding: .35rem .9rem;
+    background: var(--paper); color: var(--ink); border: 2px solid var(--ink); cursor: pointer;
+    box-shadow: 2px 2px 0 var(--ink);
+}
+.controls button:hover:not(:disabled) { background: var(--red); color: var(--paper); }
+.controls button:disabled { opacity: .35; cursor: default; box-shadow: none; }
+.controls button:focus-visible { outline: none; }
+#book-count { min-width: 4.5rem; text-align: center; font-size: .95rem; }
+
+/* narrow screens: the book becomes one page, drawing above text; the list goes below */
+@media (max-width: 52rem) {
+    .menu-layout { grid-template-columns: minmax(0, 1fr); }
+    .book { order: -1; position: static; }
+    .spread { display: block; aspect-ratio: auto; min-height: 0; perspective: none; }
+    .page.left, .page.right { border-radius: 4px; box-shadow: none; }
+    .page.left { padding-bottom: .2rem; }
+    .page.left .art { height: auto; aspect-ratio: 320 / 400; max-height: 21rem; margin: 0 auto; }
+    .page.right { margin-top: -.2rem; padding-bottom: 2.2rem; }
+    .pno { display: none; }
+    .leaf { display: none !important; }
+    .zine.side { transform: rotate(-.5deg); }
+    .book { position: relative; perspective: 2200px; }
+    .spread.peek { position: absolute; top: 0; left: 0; width: 100%; z-index: 1; pointer-events: none; }
+    .book.flipping .spread.under { z-index: 1; }
+    .book.flipping .spread.mover { position: relative; z-index: 2; transform-origin: left center; will-change: transform; }   /* the page hinges at its left edge (menu-book.js) */
+    .book.flipping .spread.peek.mover { position: absolute; }
+}
+
+/* phones: no list, only the zine on show, whose page is turned by swiping (the title stays above it). Kept short enough that the
+   whole zine, its "Make this zine" button and the arrows are on the first screen. */
+.about-foot { display: none; }
+@media (max-width: 40rem) {
+    html.js .zine.side nav { display: none; }
+    html.js .zine.side .about { display: none; }
+    html.js .about-foot { display: block; margin: 1rem .4rem 0; font-size: .8rem; text-align: center; }
+    html.js .book { order: 0; }
+    html.js .zine.side { padding: 1rem 1.1rem .7rem; }
+    html.js .zine.side h1.stamp { margin: .2rem 0 .1rem; }
+    html.js .page.left { padding: .9rem .9rem 0; }
+    html.js .page.left .art { max-height: 11.5rem; }
+    html.js .page.right { padding-top: .8rem; padding-bottom: 1.1rem; }
+    html.js .text { gap: .6rem; }
+    html.js .page.right .desc { font-size: .88rem; line-height: 1.45; }
+    html.js .controls { margin-top: .7rem; }
+}
+@media (max-width: 40rem) and (max-height: 700px) { html.js .page.left .art { max-height: 8.5rem; } html.js .page.right { padding-bottom: .8rem; } }
+@media (max-width: 40rem) and (hover: none) { #book-count::after { content: ' · swipe'; opacity: .6; } }
