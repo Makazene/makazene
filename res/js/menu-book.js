@@ -368,6 +368,19 @@
     return s;
   }
 
+  // Image border: a photograph with a white border, and the same picture with a narrow, a normal and a fat one.
+  function borderArt() {
+    const framed = (x, y, w, h, b, fill) => `<g transform="translate(${x} ${y})"><rect width="${w + 2 * b}" height="${h + 2 * b}" fill="${fill}" stroke="${INK}" stroke-width="2.5"/>` +
+      `<g transform="translate(${b} ${b})">${scene(w, h)}<rect width="${w}" height="${h}" fill="none" stroke="${INK}" stroke-width="1.5"/></g></g>`;
+    let s = `<g transform="rotate(-4 160 150)">${framed(45, 58, 196, 146, 17, WHITE)}</g>`;
+    [[3, WHITE, 'narrow'], [7, RED, 'normal'], [13, INK, 'fat']].forEach(([b, fill, name], i) => {
+      const cx = 70 + i * 90, w = 48, h = 36;
+      s += framed(cx - w / 2 - b, 318 - h / 2 - b, w, h, b, fill) +
+           `<text x="${cx}" y="372" text-anchor="middle" font-family="Courier New, monospace" font-size="12" fill="${INK}">${name}</text>`;
+    });
+    return s;
+  }
+
   const ART = {
     'index01.html': () => openBook({ n: 8, pr: 5 / 7 }),
     'index11.html': () => openBook({ n: 8, pr: 7 / 5 }),
@@ -389,7 +402,8 @@
     'index13.html': foldInArt,
     'cube-mapper/index.html': cubeCornerArt,
     'image-manipulator/index.html': manipulateArt,
-    'image-overlay/index.html': overlayArt
+    'image-overlay/index.html': overlayArt,
+    'image-border/index.html': borderArt
   };
 
   // ---------- the book ----------
