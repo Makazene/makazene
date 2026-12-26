@@ -1,5 +1,6 @@
 /* Image border: adds an equal border around one picture, or around several at once. The border goes outside the picture, so nothing is
-   cropped. One picture is shown large and saved by itself; several are shown as a grid, share the same border, and are saved in a ZIP. */
+   cropped. One picture is shown large and saved by itself; several are shown as a grid, share the same border, and are
+   saved in a ZIP; a click on one of them shows it large in front of the others. */
 (function () {
   'use strict';
   // The width of the border is a percentage of the picture's shorter side, so that it looks the same whatever the resolution.
@@ -11,10 +12,12 @@
   const $ = id => document.getElementById(id);
   const panel = $('image-panel'), dropzone = $('dropzone'), preview = $('preview'), label = $('dropzone-label'), batch = $('batch');
   const replaceInput = $('file-input'), addInput = $('add-input'), chooseButton = $('choose-image'), addButton = $('add-images');
+  const zoomLayer = $('zoom'), zoomCanvas = $('zoom-canvas'), zoomClose = $('zoom-close');
   const slider = $('width-slider'), number = $('width-number'), widthButtons = [...document.querySelectorAll('.set-width')];
   const colourInput = $('border-colour'), download = $('download'), note = $('size-note');
 
   let pictures = [];                                       // { file, name, w, h, type, sample: a smaller copy for the preview, card, canvas }
+  let zoomed = null;                                       // the picture shown large in front of the others: { p, sample }
   let width = 5, colour = '#ffffff', saving = false, queue = Promise.resolve(), drawing = 0;
 
   // ---------- the border ----------
@@ -88,7 +91,9 @@
   function makeCard(p) {
     const card = document.createElement('li'), remove = document.createElement('button'), name = document.createElement('span'), frame = document.createElement('div');
     p.canvas = document.createElement('canvas');
-    p.canvas.setAttribute('role', 'img'); p.canvas.setAttribute('aria-label', p.file.name);
+    p.canvas.setAttribute('role', 'button'); p.canvas.setAttribute('aria-label', `Enlarge ${p.file.name}`); p.canvas.tabIndex = 0;
+    p.canvas.addEventListener('click', () => enlarge(p));
+    p.canvas.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); enlarge(p); } });
     remove.type = 'button'; remove.className = 'remove'; remove.textContent = '×'; remove.title = 'Remove'; remove.setAttribute('aria-label', `Remove ${p.file.name}`);
     remove.addEventListener('click', () => {
       const at = pictures.indexOf(p);
@@ -110,7 +115,26 @@
     open(p.file).then(({ image, close }) => { p.sample = sampleOf(image, LARGE); close(); update(); }).catch(() => {});
   }
 
+  // ---------- one of several, shown large ----------
+  function enlarge(p) {
+    const view = zoomed = { p, sample: p.sample };         // the small copy at once, a sharp one as soon as it is ready
+    zoomCanvas.setAttribute('aria-label', p.file.name);
+    zoomLayer.hidden = false; batch.inert = true;
+    update();
+    zoomClose.focus();
+    open(p.file).then(({ image, close }) => { if (zoomed === view) { view.sample = sampleOf(image, LARGE); update(); } close(); }).catch(() => {});
+  }
+
+  function shrink() {
+    if (!zoomed) return;
+    const { p } = zoomed;
+    zoomed = null; zoomLayer.hidden = true; batch.inert = false;
+    zoomCanvas.width = zoomCanvas.height = 0;
+    if (p.canvas.isConnected) p.canvas.focus();
+  }
+
   function show() {
+    if (zoomed && (pictures.length < 2 || !pictures.includes(zoomed.p))) shrink();
     const several = pictures.length > 1;
     dropzone.hidden = several; batch.hidden = !several;
     preview.hidden = pictures.length !== 1; label.hidden = pictures.length > 0;
@@ -133,6 +157,7 @@
     if (!drawing) drawing = requestAnimationFrame(() => {  // once a frame at most, however fast the slider moves
       drawing = 0;
       for (const p of pictures) draw(pictures.length > 1 ? p.canvas : preview, p.sample, p, p.sample.width / p.w, width, colour);
+      if (zoomed) draw(zoomCanvas, zoomed.sample, zoomed.p, zoomed.sample.width / zoomed.p.w, width, colour);
     });
     if (saving) return;
     download.disabled = !pictures.length;
@@ -238,6 +263,13 @@
   document.addEventListener('dragover', e => { e.preventDefault(); panel.classList.add('dragover'); });
   document.addEventListener('dragleave', e => { if (!e.relatedTarget) panel.classList.remove('dragover'); });
   document.addEventListener('drop', e => { e.preventDefault(); panel.classList.remove('dragover'); load(e.dataTransfer.files, false); });
+
+  zoomClose.addEventListener('click', shrink);
+  document.addEventListener('keydown', e => {              // Q (or Escape) closes the large picture, also while a colour or a width is being typed
+    if (!zoomed || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('#makazene-error-modal')) return;
+    const picker = document.getElementById('clr-picker');
+    if (e.key.toLowerCase() === 'q' || e.key === 'Escape' && !(picker && picker.classList.contains('clr-open'))) { e.preventDefault(); shrink(); }
+  }, true);                                                // (before the colour picker, which closes itself on Escape, hears of it)
 
   // ---------- the controls ----------
   const setWidth = value => {
