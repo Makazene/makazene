@@ -430,7 +430,7 @@
   document.documentElement.classList.add('js');
 
   const left = book.querySelector('.page.left'), right = book.querySelector('.page.right');
-  const leaf = book.querySelector('.leaf'), leafFront = leaf.querySelector('.front'), leafBack = leaf.querySelector('.back');
+  const leaf = book.querySelector('.leaf'), leafFront = leaf.querySelector('.front'), leafBack = leaf.querySelector('.verso');
   const counter = document.getElementById('book-count'), prev = document.getElementById('book-prev'), next = document.getElementById('book-next');
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const stacked = () => matchMedia('(max-width: 52rem)').matches;
@@ -634,6 +634,16 @@
     if (e.key === 'ArrowRight') { step(1); e.preventDefault(); }
     if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); }
   });
+  // The two pages start and end on whole pixels. Otherwise everything on a page that has just been turned would shift by a fraction of
+  // a pixel when the page itself takes the place of the turning leaf.
+  function align() {
+    spread.style.marginLeft = spread.style.width = '';
+    if (stacked()) return;
+    const { left: x, width } = spread.getBoundingClientRect(), off = Math.ceil(x - .01) - x;
+    spread.style.marginLeft = off + 'px'; spread.style.width = 2 * Math.floor((width - off) / 2) + 'px';
+  }
+  align();
+  addEventListener('resize', align);
   const hash = location.hash.slice(1), start = items.findIndex(it => slug(it.href) === hash);
   want = start < 0 ? 0 : start;
   show(want); label();
