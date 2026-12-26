@@ -2,7 +2,8 @@
    preview of one picture or the grid of several, enlarging one of the grid, and saving one picture by itself or several in a ZIP.
 
    A tool calls BatchTool({ ... }) with
-     settings()                                a copy of its settings as they are now
+     settings(preview)                         a copy of its settings as they are now; preview: for the screen, not for a file. With `draft: true` in
+                                              them, a preview is finished even when the settings have changed in the meantime
      draw(canvas, source, p, scale, settings)  sizes the canvas and draws the result; source is the picture or a smaller copy of it, scale how
                                                much smaller. It may be a generator that yields now and then, so that a long job does not freeze the page.
      size(p, settings)                         the text under the button for one picture
@@ -139,21 +140,32 @@ window.BatchTool = function (tool) {
     update();
   }
 
-  // Draws the previews again: the large one first, then as many of the others in each frame as there is time for, so the controls stay quick.
+  // Draws the previews again: the large one first, then the others, as far as there is time in each frame, so the controls stay quick.
+  // A picture is drawn out of sight and shown when it is finished.
+  const spare = document.createElement('canvas');
+  let current = null;                                                                     // the picture being drawn
   function redraw() {
     drawing = 0;
-    const settings = tool.settings(), start = performance.now();
+    const start = performance.now();
     do {
-      const next = waiting.shift();
-      if (!next) return;
-      const job = tool.draw(next.canvas, next.sample, next.p, next.sample.width / next.p.w, settings);
-      if (job && job.next) while (!job.next().done);
-    } while (performance.now() - start < 20);
-    if (waiting.length) drawing = requestAnimationFrame(redraw);
+      if (!current) {
+        const next = waiting.shift();
+        if (!next) return;
+        const settings = tool.settings(true);
+        current = { next, draft: settings.draft, job: tool.draw(spare, next.sample, next.p, next.sample.width / next.p.w, settings) };
+      }
+      if (current.job && current.job.next && !current.job.next().done) continue;
+      const { canvas } = current.next;
+      canvas.width = spare.width; canvas.height = spare.height;
+      canvas.getContext('2d').drawImage(spare, 0, 0);
+      current = null;
+    } while (performance.now() - start < 40);
+    if (waiting.length || current) drawing = requestAnimationFrame(redraw);
   }
 
   function update() {
     waiting = pictures.map(p => ({ canvas: pictures.length > 1 ? p.canvas : preview, sample: p.sample, p }));
+    if (current && !(current.draft && pictures.includes(current.next.p))) current = null;      // out of date; a draft is finished, so that there is something to see while a slider moves
     if (zoomed) waiting.unshift({ canvas: zoomCanvas, sample: zoomed.sample, p: zoomed.p });
     if (!drawing) drawing = requestAnimationFrame(redraw);
     if (saving) return;
