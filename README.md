@@ -22,17 +22,12 @@ Eighteen templates, almost all with a preview and folding instructions:
 - **Image manipulation:** crop, resize, rotate, flip and split pictures
 - **Image overlay:** layer one picture over another and blend them
 
-### [Postcodes](https://makazene.com/postcodes/)
-
-A gallery of photo zines with turning pages. Each one has a hidden page.
-
 ## Folders
 
 | Folder | Contents |
 |---|---|
 | `makers/` | The zine templates, one page each, with their scripts and styles |
 | `helpers/` | The helper tools |
-| `postcodes/` | The zine gallery and its images |
 | `about/` | The About page |
 | `res/` | Shared fonts, styles and scripts |
 
@@ -50,8 +45,21 @@ Then open <http://localhost:8000>.
 
 - **Publishing:** GitHub Pages publishes everything on the `main` branch to makazene.com, usually within a few minutes.
 - **Domain:** keep the `CNAME` file. It links the site to makazene.com.
-- **Adding a postcodes zine:** put nine images, named `01.jpg` to `09.jpg`, in a new folder in `postcodes/zines/`. The ninth is the hidden page. Then add the folder's name to the `zineImages` list in `postcodes/index.html`.
-- **Generated file:** don't edit `makers/js/viewer-sources.js` by hand. It holds copies of other scripts for the Export viewer feature, and is made by `tools/viewer_sources.py`, which isn't in this repository.
+
+### If you change a preview script
+
+**Create shareable zine**, in the menu of the zine templates, downloads a zine as a single web page that works on its own. For most formats, that page needs its own copy of the preview code, and the copies are kept in `makers/js/viewer-sources.js`.
+
+That file doesn't update by itself. If you edit one of the originals below and not the copy, the preview on the site changes, but newly downloaded zines keep using the old code. Nothing shows an error.
+
+The originals are:
+
+- `makers/css/preview.css`
+- In `makers/js/`: `preview.js`, `foldin-view.js`, `sixteen-view.js`, `thirtytwo-view.js`, `cube-view.js`, `carousel-model.js`, `doubling-view.js` and `spiral-view.js`
+
+After changing any of them, remake `viewer-sources.js` and publish it together with your change. Don't edit it by hand. The script that makes it, `tools/viewer_sources.py`, is not in this repository, so run it in the full copy of the project that has the `tools` folder.
+
+Zines that people have already downloaded never change.
 
 ## Credits
 
