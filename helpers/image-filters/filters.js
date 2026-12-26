@@ -82,9 +82,9 @@
     ['Lith print', { effect: 'lith', contrast: 10, size: 25, wear: 50, slip: 45, dark: '#141214', light: '#f4dfc2' }, ['wear:Grit', 'slip:Glow', 'darkness', 'size:Border', 'dark', 'light']],
     ['Wet plate', { effect: 'plate', contrast: 10, size: 30, wear: 50, slip: 40 }, ['wear:Broken edges', 'slip:Streaks and dust', 'size:Blurred sides', 'darkness', 'contrast', 'seed']],
     ['Engraving', { effect: 'engraved', contrast: 15, brightness: 8, size: 14, wear: 60, slip: 50, angle: 20, dark: '#1d2a2b', light: '#f3ecda' }, ['size:Line spacing', 'slip:Waviness', 'wear:Cross-hatching', 'angle:Line angle', 'darkness', 'dark', 'light']],
-    ['8-bit bright', { effect: 'bright', colour: 140, contrast: 15, brightness: 5, size: 25, wear: 70 }, ['size:Pixel size', 'wear:Dots', 'colour', 'brightness', 'contrast']],
-    ['8-bit muted', { effect: 'muted', colour: 130, contrast: 10, brightness: 5, size: 25, wear: 60 }, ['size:Pixel size', 'wear:Dots', 'colour', 'brightness', 'contrast']],
-    ['Pocket camera', { effect: 'pocket', size: 40, wear: 100, slip: 50, dark: '#101010', light: '#f8f8f8' }, ['size:Pixel size', 'slip:Edge strength', 'wear:Dots', 'darkness', 'contrast', 'dark', 'light']]
+    ['Sinclair Spectrum', { effect: 'bright', colour: 140, contrast: 15, brightness: 5, size: 25, wear: 70 }, ['size:Pixel size', 'wear:Dots', 'colour', 'brightness', 'contrast']],
+    ['Commodore 64', { effect: 'muted', colour: 130, contrast: 10, brightness: 5, size: 25, wear: 60 }, ['size:Pixel size', 'wear:Dots', 'colour', 'brightness', 'contrast']],
+    ['Game Boy Camera', { effect: 'pocket', size: 40, wear: 100, slip: 50, dark: '#101010', light: '#f8f8f8' }, ['size:Pixel size', 'slip:Edge strength', 'wear:Dots', 'darkness', 'contrast', 'dark', 'light']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
