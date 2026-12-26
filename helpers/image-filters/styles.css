@@ -38,7 +38,7 @@
 }
 #effect:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
 #effect-settings:not(:empty) { margin-top: 8px; }
-h2.tool-label { margin-top: 0; outline: none; }
+h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(92, 62, 41, 0.14); outline: none; }
 #effect-group { margin-top: 14px; }
 #recipe-actions { margin-top: 12px; }
 #recipe-actions .action-pill { justify-content: center; }
