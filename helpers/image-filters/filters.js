@@ -87,20 +87,18 @@
     ['Game Boy Camera', { effect: 'pocket', size: 40, wear: 100, slip: 50, dark: '#101010', light: '#f8f8f8' }, ['size:Pixel size', 'slip:Edge strength', 'wear:Dots', 'darkness', 'contrast', 'dark', 'light']],
     ['Old PC', { effect: 'pc', colour: 150, contrast: 15, size: 25, wear: 100 }, ['size:Pixel size', 'wear:Dots', 'colour', 'brightness', 'contrast']],
     ['Teletext', { effect: 'teletext', colour: 160, contrast: 20, size: 25 }, ['size:Block size', 'colour', 'brightness', 'contrast']],
-    ['Text characters', { effect: 'letters', contrast: 5, size: 32, text: '', dark: '#061008', light: '#5aff82' }, ['size:Letter size', 'brightness', 'contrast', 'light:Letters', 'dark:Background', 'text']],
-    ['Cross-stitch', { effect: 'stitch', colour: 130, contrast: 8, size: 30, wear: 45, light: '#eee7d6' }, ['size:Stitch size', 'wear:Thread colours', 'colour', 'brightness', 'contrast', 'light:Cloth']],
-    ['Toy bricks', { effect: 'bricks', colour: 140, contrast: 10, size: 38 }, ['size:Brick size', 'colour', 'brightness', 'contrast']]
+    ['Text characters', { effect: 'letters', contrast: 5, size: 32, text: '', dark: '#061008', light: '#5aff82' }, ['size:Letter size', 'brightness', 'contrast', 'light:Letters', 'dark:Background', 'text']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
-    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'], stitch: ['light:Cloth'],
+    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'],
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
   const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
     lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides', engraved: 'Line spacing',
-    bright: 'Pixel size', muted: 'Pixel size', pocket: 'Pixel size', pc: 'Pixel size', teletext: 'Block size', letters: 'Letter size', stitch: 'Stitch size', bricks: 'Brick size' };      // what the size means to an effect; the others have none
+    bright: 'Pixel size', muted: 'Pixel size', pocket: 'Pixel size', pc: 'Pixel size', teletext: 'Block size', letters: 'Letter size' };      // what the size means to an effect; the others have none
   const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility',
-    lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching', bright: 'Dots', muted: 'Dots', pocket: 'Dots', pc: 'Dots', stitch: 'Thread colours' };
+    lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching', bright: 'Dots', muted: 'Dots', pocket: 'Dots', pc: 'Dots' };
   const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
     lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust', engraved: 'Waviness', pocket: 'Edge strength' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
@@ -433,7 +431,6 @@
   }
 
   const PC = hexes('000000 55ffff ff55ff ffffff'), TV = hexes('ff0000 00ff00 ffff00 0000ff ff00ff 00ffff ffffff');
-  const BRICKS = hexes('f4f4f4 a0a5a9 6c6e68 1b2a34 c91a09 720e0f f2cd37 fe8a18 0055bf 5a93db 9fc3e9 237841 4b9f4a e4cd9e 958a73 582a12 cc702a fc97ac 923978');
   const apart = (a, r, g, b) => .3 * (a[0] - r) ** 2 + .5 * (a[1] - g) ** 2 + .2 * (a[2] - b) ** 2;             // how different two colours look
   const closest = (palette, r, g, b) => { let best = palette[0], low = Infinity; for (const each of palette) { const v = apart(each, r, g, b); if (v < low) { low = v; best = each; } } return best; };
 
@@ -442,31 +439,6 @@
     const small = reduced(source, w, h, count), planes = adjusted(small, adjust, w, h), grid = new Float32Array(3 * small.w * small.h);
     for (let i = 0; i < grid.length; i++) grid[i] = 255 * Math.pow(clamp(planes[i % 3][Math.floor(i / 3)]) / 255, power);
     return { grid, w: small.w, h: small.h };
-  }
-
-  // The few colours that suit a picture best: starts with colours that are far apart, and moves each to the middle of the pixels nearest to it.
-  function* threads(grid, count) {
-    const n = grid.length / 3, step = Math.max(1, Math.floor(n / 6000)), far = new Float32Array(n).fill(Infinity), chosen = [];
-    let next = 0, low = Infinity;
-    for (let i = 0; i < n; i += step) { const l = grid[3 * i] + grid[3 * i + 1] + grid[3 * i + 2]; if (l < low) { low = l; next = i; } }
-    while (chosen.length < count) {
-      const colour = [grid[3 * next], grid[3 * next + 1], grid[3 * next + 2]];
-      chosen.push(colour);
-      let most = 0;
-      for (let i = 0; i < n; i += step) { far[i] = Math.min(far[i], apart(colour, grid[3 * i], grid[3 * i + 1], grid[3 * i + 2])); if (far[i] > most) { most = far[i]; next = i; } }
-      if (most < 4) break;
-    }
-    for (let round = 0; round < 6; round++) {
-      const sums = chosen.map(() => [0, 0, 0, 0]);
-      for (let i = 0; i < n; i += step) {
-        const j = chosen.indexOf(closest(chosen, grid[3 * i], grid[3 * i + 1], grid[3 * i + 2]));
-        for (let c = 0; c < 3; c++) sums[j][c] += grid[3 * i + c];
-        sums[j][3]++;
-      }
-      sums.forEach((sum, j) => { if (sum[3]) for (let c = 0; c < 3; c++) chosen[j][c] = sum[c] / sum[3]; });
-      yield;
-    }
-    return chosen;
   }
 
   // Each of these gets the job (see paint) and returns either a function that changes the pixel in `out`, or a canvas to be enlarged.
@@ -834,38 +806,6 @@
       return canvas;
     },
 
-    // Cross-stitch: two short threads in every square of the cloth, in a few colours.
-    * stitch(job) {
-      const { s, w, h, light } = job, { grid, w: gw, h: gh } = coarse(job, 220 * 2 ** (-job.size * 5), .75), colours = yield* threads(grid, Math.max(2, Math.round(s.wear * .4))), used = new Array(gw * gh), pixel = gw / w, soft = Math.max(.05, pixel * .7);
-      for (let i = 0; i < gw * gh; i++) { const c = closest(colours, grid[3 * i], grid[3 * i + 1], grid[3 * i + 2]); used[i] = Math.min(...c) > 226 ? null : c; }          // (almost white: the bare cloth)
-      return (out, x, y) => {
-        const u = (x + .5) / w * gw, v = (y + .5) / h * gh, a = Math.min(gw - 1, Math.floor(u)), b = Math.min(gh - 1, Math.floor(v)), fx = u - a, fy = v - b, colour = used[b * gw + a];
-        const hole = 1 - .3 * rise(.2 - Math.hypot(.5 - Math.abs(fx - .5), .5 - Math.abs(fy - .5)), -soft, soft), weave = hole * (1 + .03 * Math.cos(u * 25.13) * Math.cos(v * 25.13));
-        for (let c = 0; c < 3; c++) out[c] = light[c] * weave;
-        if (!colour) return;
-        for (let c = 0; c < 3; c++) out[c] = out[c] * .22 + colour[c] * .42;               // the shadow between the threads
-        for (const [off, along, shade] of [[(fx + fy - 1) * .707, (fx - fy) * .707, .74], [(fx - fy) * .707, (fx + fy - 1) * .707, 1]]) {
-          const inside = .15 - Math.max(Math.abs(off), Math.abs(along) - .46), k = rise(inside, -soft, soft);
-          if (!k) continue;
-          const round = shade * (1.14 - 14 * off * off) + .06 * Math.cos(along * 40 + off * 25) * Math.min(1, .05 / soft), shine = 24 * shade * rise(.1 - Math.abs(off + .05), -soft, .08);
-          for (let c = 0; c < 3; c++) out[c] += (Math.min(255, colour[c] * round + shine) - out[c]) * k;
-        }
-      };
-    },
-
-    // Toy bricks: a stud on every square, lit from the top left.
-    bricks(job) {
-      const { w, h } = job, { grid, w: gw, h: gh } = coarse(job, 120 * 2 ** (-job.size * 4), .68), soft = Math.max(.02, gw / w * .7);
-      for (let i = 0; i < grid.length; i += 3) grid.set(closest(BRICKS, grid[i], grid[i + 1], grid[i + 2]), i);
-      return (out, x, y) => {
-        const u = (x + .5) / w * gw, v = (y + .5) / h * gh, a = Math.min(gw - 1, Math.floor(u)), b = Math.min(gh - 1, Math.floor(v)), dx = u - a - .5, dy = v - b - .5, r = Math.hypot(dx, dy), i = 3 * (b * gw + a);
-        let shade = 1 + .12 * rise(-.45 - Math.min(dx, dy), -soft, soft) - .28 * rise(Math.max(dx, dy) - .45, -soft, soft);
-        shade *= 1 - .24 * rise(.36 - Math.hypot(dx - .07, dy - .08), -soft, .04) * rise(r - .32, -soft, soft);          // the shadow of the stud
-        shade += .06 * rise(.3 - r, -soft, soft) - 1.3 * (dx + dy) * ridge(r - .31, .04 + soft / 2);
-        for (let c = 0; c < 3; c++) out[c] = clamp(grid[i + c] * shade + 26 * Math.max(0, shade - 1.03));
-      };
-    },
-
     // The camera of a pocket game console: four shades, in a pattern of dots, with stronger edges.
     pocket({ s, source, w, h, size, adjust, dark, light }) {
       const small = reduced(source, w, h, squares(size)), tone = tones(small, adjust, w, h), { w: gw, h: gh } = small, dots = s.wear / 100, edge = s.slip / 100 * 1.6, grid = new Uint8ClampedArray(3 * gw * gh), shades = [0, 1, 2, 3].map(k => mixed(dark, light, k / 3));
@@ -1145,7 +1085,7 @@
     let i = 0;
     (function next() {                                                                    // one at a time, so that nothing has to wait for them
       if (turn !== thumbs || i >= buttons.length) return;
-      const { item, canvas } = buttons[i++], coarse = { ...item.start, size: ['lifted', 'lith'].includes(item.start.effect) ? item.start.size : Math.min(100, item.start.size * (item.start.effect === 'bricks' ? 1.5 : 2.2)) };       // (larger dots, to be seen at this size)
+      const { item, canvas } = buttons[i++], coarse = { ...item.start, size: ['lifted', 'lith'].includes(item.start.effect) ? item.start.size : Math.min(100, item.start.size * 2.2) };       // (larger dots, to be seen at this size)
       for (const step of draw(canvas, square, { w: THUMB, h: THUMB }, 1, coarse)) void step;
       requestAnimationFrame(next);
     })();
@@ -1211,7 +1151,7 @@
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
     if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc', 'stitch'].includes(kind) ? ['seed'] : [])]);
+      ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
   }
