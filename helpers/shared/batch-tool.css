@@ -1,3 +1,4 @@
+/* The look of the helper tools for one or more pictures (image border, image filters); see batch-tool.js */
 :root {
   --text: #1f1b18;
   --muted: #62574c;
@@ -292,7 +293,7 @@ body {
 label.tool-label { display: block; }
 .clr-field { display: block; }
 .clr-field button { width: 44px; height: 100%; border-radius: 0 10px 10px 0; border: 0; }
-#border-colour {
+.colour-field {
   width: 100%;
   min-height: 38px;
   padding: 7px 54px 7px 10px;
@@ -319,5 +320,9 @@ label.tool-label { display: block; }
 
 /* No outline on focused elements, as on the other pages; a coloured edge shows the focus of the keyboard instead. */
 :focus, :focus-visible { outline: none !important; }
-.action-pill:focus-visible, #border-colour:focus-visible, .width-custom input:focus-visible, #batch .remove:focus-visible, #batch canvas:focus-visible, #zoom-close:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
+.action-pill:focus-visible, .colour-field:focus-visible, .width-custom input:focus-visible, #batch .remove:focus-visible, #batch canvas:focus-visible, #zoom-close:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
 #dropzone:focus-visible { box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
+
+.back-link { display: inline-block; margin: 0 0 12px; color: var(--accent-dark); font-size: 13px; font-weight: 500; text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+.back-link:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; }

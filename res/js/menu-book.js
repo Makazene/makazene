@@ -381,6 +381,19 @@
     return s;
   }
 
+  // Image filters: the same picture four times, in colour, in black and white, as halftone dots and in two inks.
+  function filtersArt() {
+    const w = 122, h = 122, grey = '#a9a49a';
+    const view = (sky, hill, sun) => `<rect width="${w}" height="${h}" fill="${sky}"/><circle cx="84" cy="36" r="16" fill="${sun}" stroke="${INK}" stroke-width="2.5"/><path d="M0 96L32 52L56 80L82 58L${w} 92V${h}H0Z" fill="${hill}"/>`;
+    let dots = '';
+    for (let r = 0; r < 12; r++) for (let c = 0; c < 12; c++) {
+      const x = 5 + c * 10.2 + (r % 2 ? 5 : 0), y = 5 + r * 10.2, inSun = Math.hypot(x - 84, y - 36) < 17;
+      if (!inSun && x < w - 2) dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.6 + 2.6 * (1 - y / h)).toFixed(1)}" fill="${INK}"/>`;
+    }
+    const looks = [view(YELLOW, RED, WHITE), view(grey, INK, WHITE), `<rect width="${w}" height="${h}" fill="${WHITE}"/>${dots}<path d="M0 96L32 52L56 80L82 58L${w} 92V${h}H0Z" fill="${INK}"/>`, view(RED, '#1f2a5c', YELLOW)];
+    return looks.map((art, i) => `<g transform="translate(${30 + i % 2 * 138} ${62 + (i >> 1) * 138}) rotate(${[-2, 1.5, 1, -1.5][i]} 61 61)">${art}<rect width="${w}" height="${h}" fill="none" stroke="${INK}" stroke-width="2.5"/></g>`).join('');
+  }
+
   const ART = {
     'index01.html': () => openBook({ n: 8, pr: 5 / 7 }),
     'index11.html': () => openBook({ n: 8, pr: 7 / 5 }),
@@ -403,7 +416,8 @@
     'cube-mapper/index.html': cubeCornerArt,
     'image-manipulator/index.html': manipulateArt,
     'image-overlay/index.html': overlayArt,
-    'image-border/index.html': borderArt
+    'image-border/index.html': borderArt,
+    'image-filters/index.html': filtersArt
   };
 
   // ---------- the book ----------

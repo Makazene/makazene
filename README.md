@@ -21,6 +21,7 @@ Eighteen templates, almost all with a preview and folding instructions:
 - **Cube mapper:** turns one square picture into the three faces of an inside cube corner
 - **Image manipulation:** crop, resize, rotate, flip and split pictures
 - **Image overlay:** layer one picture over another and blend them
+- **Image filters:** black and white, halftone, photocopy and other looks, for one or more pictures
 - **Image border:** put a border around one or more pictures, in any colour and width
 
 ## Folders
