@@ -49,21 +49,21 @@
 
   const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // ---------- films ----------
-  // In the style of well-known films, set by eye from descriptions of them. contrast: 0 is as it was. black and white: the darkest and the lightest
+  // In the style of well-known films: set by eye, from descriptions of them and next to other people's versions. contrast: 0 is as it was. black and white: the darkest and the lightest
   // tone. bright: how much the middle tones are lifted. colour: 1 is as it was. hues: [which hue in degrees, how wide, turned by, stronger, lighter].
   // shadows and lights: colour added to them. mix (black and white film): how strongly it sees red, green and blue. grain, cell: how much, how large.
   const FILMS = {
-    portra: { name: 'Portra 400', contrast: .05, black: .05, white: .975, bright: .6, colour: .86, hues: [[28, 32, -3, 1.08, 1.06], [215, 50, -14, .72, 1.1], [120, 50, -14, .72, 1.06]], shadows: [.01, .012, .01], lights: [.034, .012, -.034], grain: .032, cell: 1.4 },
-    gold: { name: 'Kodak Gold 200', contrast: .22, black: .04, white: .97, bright: .33, colour: 1.1, hues: [[45, 42, -3, 1.35, 1.06], [215, 50, -20, .6, 1.06], [120, 50, -28, 1.05, 1.05]], shadows: [.045, .016, -.03], lights: [.075, .03, -.15], grain: .04, cell: 1.5 },
-    ektar: { name: 'Ektar 100', contrast: .38, black: .004, white: .99, bright: .12, colour: 1.2, hues: [[0, 35, -5, 1.25, .95], [215, 45, -16, 1.1, .98], [45, 30, -6, .9, 1.03]], shadows: [-.016, .002, .024], lights: [0, .002, .012], grain: .01, cell: 1 },
-    superia: { name: 'Superia X-TRA 400', contrast: .34, black: .035, white: .96, bright: .17, colour: 1.02, hues: [[120, 50, 18, 1.3, 1], [215, 45, -16, .92, 1.02], [10, 30, -8, 1.15, .98]], shadows: [-.035, .045, .02], lights: [-.012, .02, -.004], grain: .055, cell: 1.6 },
-    velvia: { name: 'Velvia 50', contrast: .6, black: 0, white: .99, bright: 0, colour: 1.36, hues: [[120, 55, -6, 1.35, .96], [225, 45, -7, 1.12, .9], [5, 30, 4, 1.2, .96], [40, 30, -3, 1.12, 1]], shadows: [-.004, -.006, .014], lights: [.01, -.004, .006], grain: .012, cell: 1 },
+    portra: { name: 'Portra 400', contrast: .24, black: .025, white: .98, bright: .4, colour: 1, hues: [[25, 30, 0, 1.12, 1.03], [215, 45, -4, .84, 1.05], [120, 45, -6, .86, 1.02]], shadows: [.004, .004, .006], lights: [.014, .005, -.014], grain: .032, cell: 1.4 },
+    gold: { name: 'Kodak Gold 200', contrast: .4, black: .02, white: .98, bright: .36, colour: 1.12, hues: [[42, 38, 0, 1.2, 1.04], [215, 45, -6, .74, 1.04], [120, 45, -12, 1.14, 1.03]], shadows: [.014, .005, -.012], lights: [.03, .012, -.06], grain: .04, cell: 1.5 },
+    ektar: { name: 'Ektar 100', contrast: .42, black: .004, white: .99, bright: .16, colour: 1.2, hues: [[0, 32, 0, 1.12, .97], [215, 45, -6, 1.02, .98], [40, 30, -2, .95, 1.02]], shadows: [-.008, .001, .012], lights: [0, .001, .006], grain: .01, cell: 1 },
+    superia: { name: 'Superia X-TRA 400', contrast: .4, black: .02, white: .97, bright: .28, colour: 1.02, hues: [[120, 48, 9, 1.18, 1], [215, 45, -5, .94, 1.02], [18, 32, 3, 1.14, 1]], shadows: [-.02, .024, .008], lights: [-.004, .008, -.004], grain: .055, cell: 1.6 },
+    velvia: { name: 'Velvia 50', contrast: .52, black: 0, white: .99, bright: 0, colour: 1.26, hues: [[120, 50, 4, 1.18, .97], [225, 45, -3, 1.04, .93], [22, 26, -7, .84, .97]], shadows: [-.002, -.002, .006], lights: [.004, 0, .002], grain: .012, cell: 1 },
     ultra: { name: 'Agfa Ultra 50', contrast: .46, black: .012, white: .975, bright: .12, colour: 1.6, hues: [[15, 45, 6, 1.35, 1.06], [50, 28, -4, 1.35, 1.06], [215, 40, -10, 1.1, 1], [120, 40, -14, .92, 1]], shadows: [.02, .004, -.012], lights: [.035, .012, -.045], grain: .03, cell: 1.3 },
     sx70: { name: 'Polaroid SX-70', contrast: .1, black: .11, white: .92, bright: .43, colour: .72, hues: [[215, 55, -26, .75, 1.1], [120, 50, -18, .7, 1.02], [8, 32, 8, 1.12, 1.02]], shadows: [-.014, .026, .004], lights: [.045, .022, -.095], grain: .014, cell: 2, edges: .2 },
-    hp5: { name: 'HP5 Plus 400', mix: [.3, .48, .22], contrast: .12, black: .06, white: .965, bright: .5, grain: .048, cell: 1.7 },
-    trix: { name: 'Tri-X 400', mix: [.36, .44, .2], contrast: .7, black: .016, white: .99, bright: .5, grain: .062, cell: 1.6 },
-    tmax: { name: 'T-Max 100', mix: [.42, .44, .14], contrast: .2, black: .004, white: .995, bright: .43, grain: .006, cell: 1 },
-    p3200: { name: 'T-Max P3200', mix: [.42, .4, .18], contrast: .55, black: .05, white: .96, bright: .5, grain: .115, cell: 2.3 }
+    hp5: { name: 'HP5 Plus 400', mix: [.21, .5, .29], contrast: .58, black: .018, white: .985, bright: .04, grain: .048, cell: 1.7 },
+    trix: { name: 'Tri-X 400', mix: [.22, .47, .31], contrast: .7, black: .012, white: .99, bright: .34, grain: .062, cell: 1.6 },
+    tmax: { name: 'T-Max 100', mix: [.23, .56, .21], contrast: .2, black: .004, white: .995, bright: .12, grain: .006, cell: 1 },
+    p3200: { name: 'T-Max P3200', mix: [.25, .5, .25], contrast: .55, black: .035, white: .97, bright: .36, grain: .115, cell: 2.3 }
   };
   const LENSES = { none: [1, 1, 1], yellow: [1, .95, .45], orange: [1, .7, .2], red: [1, .28, .06], green: [.55, 1, .45] };      // how much red, green and blue a coloured lens lets through
   const BORDER = { side: .06, top: .075, bottom: .25, colour: '#f4f1e8' };                 // around an instant photo, as shares of its shorter side
