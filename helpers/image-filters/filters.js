@@ -29,7 +29,7 @@
     ['Carbon copy', { effect: 'carbon', contrast: 15, dark: '#37389a', light: '#f3efe2' }, ['dark', 'light', 'darkness', 'wear:Smudges', 'size:Softness', 'seed']],
     ['Fax', { effect: 'fax', contrast: 20, brightness: 8, size: 20, dark: '#2b2a33', light: '#e9e6dc' }, ['wear:Bad line', 'size:Coarseness', 'darkness', 'contrast', 'seed']],
     ['Saved too often', { effect: 'jpeg', contrast: 20, colour: 140, size: 40, wear: 70 }, ['wear:Times saved', 'size:Block size', 'colour', 'contrast']],
-    ['Bad tape', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']]
+    ['Bad VCR', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
