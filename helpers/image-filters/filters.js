@@ -1074,9 +1074,34 @@
     button.type = 'button'; button.className = 'look'; canvas.setAttribute('aria-hidden', 'true'); name.textContent = item.name;
     button.append(canvas, name);
     button.addEventListener('click', () => choose(item));
-    $('looks').append(button);
     return { item, button, canvas };
   });
+
+  // The recipes are shown one group at a time, in this order (each has to be in one of them); "Make your own" has a place of its own above them.
+  const GROUPS = {
+    Photo: ['Black & white', 'Noir', 'Old photo', 'Vignette'],
+    Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Stamp', 'Letterpress', 'Engraving'],
+    Darkroom: ['Ghost text', 'Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram', 'Tarnished'],
+    Worn: ['Photocopy', 'Fax', 'Carbon copy', 'Worn riso', 'Misprint'],
+    Screens: ['Pixels', 'Game Boy Camera', 'Sinclair Spectrum', 'Commodore 64', 'Old PC', 'Teletext', 'Text characters', 'Old screen', 'Bad VCR', 'Saved too often']
+  };
+  const groups = Object.entries(GROUPS).map(([name, names]) => {
+    const tab = document.createElement('button');
+    tab.type = 'button'; tab.className = 'group'; tab.textContent = name;
+    tab.addEventListener('click', () => showGroup(name));
+    $('groups').append(tab);
+    return { name, tab, looks: names.map(each => buttons.find(({ item }) => item.name === each)) };
+  });
+  if (groups.length > 5) $('groups').style.cssText = `display: grid; grid-template-columns: repeat(${Math.ceil(groups.length / 2)}, 1fr)`;          // more do not fit on one line: two even ones
+  $('own-look').append(buttons[0].button);
+  for (const { looks } of groups) for (const { button } of looks) $('looks').append(button);
+  function showGroup(name) {
+    for (const group of groups) {
+      group.tab.setAttribute('aria-pressed', String(group.name === name));
+      for (const { button } of group.looks) button.hidden = group.name !== name;
+    }
+  }
+  showGroup('Photo');
 
   function drawThumbs(source) {
     const turn = ++thumbs, square = document.createElement('canvas'), side = Math.min(source.width, source.height);
@@ -1154,6 +1179,7 @@
       ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
+    for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
   }
 
   const SLOW = ['lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved'];
