@@ -265,7 +265,7 @@ window.BatchTool = function (tool) {
   document.addEventListener('keydown', e => {              // Q (or Escape) closes the large picture, also while a colour or a width is being typed
     if (!zoomed || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('#makazene-error-modal')) return;
     const picker = document.getElementById('clr-picker');
-    if (e.key.toLowerCase() === 'q' || e.key === 'Escape' && !(picker && picker.classList.contains('clr-open'))) { e.preventDefault(); shrink(); }
+    if (e.key.toLowerCase() === 'q' && e.target.tagName !== 'TEXTAREA' || e.key === 'Escape' && !(picker && picker.classList.contains('clr-open'))) { e.preventDefault(); shrink(); }
   }, true);                                                // (before the colour picker, which closes itself on Escape, hears of it)
   download.addEventListener('click', save);
   show();

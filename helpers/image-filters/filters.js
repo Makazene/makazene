@@ -6,7 +6,48 @@
    pixels) is a share of the picture's shorter side, so the small preview and the full-size file look the same. */
 (function () {
   'use strict';
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  // ---------- the text of "Ghost text" ----------
+  // Some sentences that sound as if they came out of somebody's notebook; always the same for the same seed.
+  function someText(seed) {
+    const random = randomiser(seed * 104729), pick = list => list[Math.floor(random() * list.length)];
+    const thing = ['window', 'staircase', 'harbour', 'letter', 'kitchen', 'radio', 'photograph', 'corridor', 'garden', 'last bus', 'telephone', 'empty chair', 'street lamp', 'suitcase', 'swimming pool', 'cinema', 'rooftop', 'shop sign', 'playground', 'map'];
+    const did = ['was still warm', 'had been painted over twice', 'smelled of rain', 'belonged to nobody', 'kept its own time', 'leaned a little to the left', 'was closed on Mondays', 'looked smaller than before', 'hummed all night', 'had lost its colour', 'was where we left it', 'would not open'];
+    const who = ['she', 'he', 'my neighbour', 'the photographer', 'someone', 'your brother', 'the caretaker', 'a stranger'], act = ['counted the steps', 'wrote the number down', 'waited for the light to change', 'folded the paper again', 'said nothing about it', 'walked home the long way', 'forgot the name of the street', 'took the same picture twice', 'left the door open', 'drew a line under the date'];
+    const when = ['That summer', 'By the end of the week', 'Early in the morning', 'After the storm', 'Years later', 'Just before closing', 'On the second day', 'Every evening at six'];
+    const make = [
+      () => `The ${pick(thing)} ${pick(did)}, and ${pick(who)} ${pick(act)}.`,
+      () => `${pick(when)} ${pick(who)} ${pick(act)}.`,
+      () => `${pick(when)} the ${pick(thing)} ${pick(did)}.`,
+      () => `Nobody asked about the ${pick(thing)}.`,
+      () => `Between the ${pick(thing)} and the ${pick(thing)} there was only the sound of the sea.`,
+      () => `I remember the ${pick(thing)} because it ${pick(did)}.`,
+      () => `If ${pick(who)} ${pick(act)}, it was not on purpose.`
+    ];
+    const lines = [];
+    let last = -1;
+    while (lines.length < 12) { const n = Math.floor(random() * make.length); if (n !== last) lines.push(make[last = n]()); }
+    return lines.join(' ');
+  }
+
+  // The fonts are the site's own; each is fetched when it is first chosen.
+  const FONTS = {
+    serif: ['Libre Baskerville', 'libre-baskerville', 'serif'], fine: ['Cormorant Garamond', 'cormorant-garamond', 'serif'], sans: ['Work Sans', 'work-sans', 'sans-serif'],
+    narrow: ['Oswald', 'oswald', 'sans-serif'], headline: ['Anton', 'anton', 'sans-serif'], typewriter: ['Courier Prime', 'courier-prime', 'monospace'],
+    worn: ['Special Elite', 'special-elite', 'monospace'], hand: ['Caveat', 'caveat', 'cursive']
+  };
+  const asked = new Set();
+  function fetchFont(key, ready) {
+    if (asked.has(key) || !window.FontFace) return;
+    asked.add(key);
+    const [name, file] = FONTS[key], LATIN = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122', MORE = 'U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1EFF';
+    Promise.allSettled([['latin', LATIN], ['latin-ext', MORE]].map(([part, unicodeRange]) => {
+      const face = new FontFace(name, `url("../../res/fonts/${file}-${part}-400-normal.woff2")`, { unicodeRange });
+      document.fonts.add(face);
+      return face.load();
+    })).then(ready);
+  }
+
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, leading: 130, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // Name, starting values, controls in the order shown. A control may have its own label here: 'size:Dot size'.
   // 'darkness' is brightness the other way round; 'dark', 'second' and 'light' are the colours of the ink, the second ink and the paper;
   // 'seed' is the button that makes new random marks.
@@ -32,16 +73,17 @@
     ['Saved too often', { effect: 'jpeg', contrast: 20, colour: 140, size: 40, wear: 70 }, ['wear:Times saved', 'size:Block size', 'colour', 'contrast']],
     ['Scratched negative', { effect: 'scratched', contrast: 8, fade: 15, grain: 25, wear: 65, slip: 55 }, ['wear:Scratches', 'slip:Dust and hairs', 'fade', 'grain', 'seed']],
     ['Bad VCR', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']],
-    ['Old screen', { effect: 'screen', contrast: 10, colour: 125, brightness: 8 }, ['size:Line size', 'wear:Glow', 'slip:Curve', 'colour', 'brightness']]
+    ['Old screen', { effect: 'screen', contrast: 10, colour: 125, brightness: 8 }, ['size:Line size', 'wear:Glow', 'slip:Curve', 'colour', 'brightness']],
+    ['Ghost text', { effect: 'text', contrast: 5, size: 18, wear: 60, slip: 45, light: '#fff3dc' }, ['text', 'font', 'size:Text size', 'leading', 'wear:Visibility', 'slip:Blur', 'light:Text colour']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
-    press: TWO,
+    press: TWO, text: ['light:Text colour'],
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
   const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
-    rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size' };      // what the size means to an effect; the others have none
-  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow' };
-  const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
+    rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size' };      // what the size means to an effect; the others have none
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility' };
+  const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   const $ = id => document.getElementById(id);
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -369,6 +411,54 @@
       };
     },
 
+    // A page of text on the same piece of film as the picture: it shines through where the picture is dark, and is only a shade where it is light.
+    text({ s, w, h, short, size, adjust, light, random }) {
+      const blur = s.slip / 100, k = Math.min(1, (1300 - 1130 * Math.pow(blur, .55)) / short), canvas = document.createElement('canvas'), gw = canvas.width = Math.max(1, Math.round(w * k)), gh = canvas.height = Math.max(1, Math.round(h * k));
+      const ctx = canvas.getContext('2d', { willReadFrequently: true }), UNIT = 1000, wide = w / short * UNIT, high = h / short * UNIT, letter = UNIT * (.011 + .1 * size), step = letter * s.leading / 100, margin = UNIT * .03, room = wide - 2 * margin;
+      const [name, , kind] = FONTS[s.font], away = Math.min(1, blur * 1.6), ox = random() * 256, oy = random() * 256;
+      // Laid out on a page of which the shorter side is always 1000, so that the lines break at the same words at every size.
+      ctx.font = `${letter}px "${name}", ${kind}`; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
+      const widths = new Map(), widthOf = word => { if (!widths.has(word)) widths.set(word, ctx.measureText(word).width); return widths.get(word); }, space = widthOf(' ') || letter * .25;
+      const words = s.text.trim() ? s.text.trim().split(/\r?\n/).flatMap(line => [...line.split(/\s+/).filter(Boolean), '\n']) : [];
+      if (words.filter(word => word === '\n').length === 1) words.pop();                   // one paragraph runs on into its own beginning
+      const pen = gw / wide;
+      let y = margin + letter * .8, at = 0;
+      while (words.length && y < high + letter) {                                         // over and over, until the page is full
+        const line = [];
+        let used = 0, ended = false;
+        while (true) {
+          const word = words[at % words.length];
+          if (word === '\n') { at++; ended = true; break; }
+          const more = widthOf(word) + (line.length ? space : 0);
+          if (line.length && used + more > room) break;
+          line.push(word); used += more; at++;
+        }
+        const gap = space + (!ended && line.length > 1 ? (room - used) / (line.length - 1) : 0);
+        let x = margin;
+        for (const word of line) {
+          for (const [dx, dy, strong] of [[0, 0, 1], [letter * .3 * away, letter * -.24 * away, .85 * away]]) { ctx.globalAlpha = strong; ctx.setTransform(pen, 0, 0, pen, 0, 0); ctx.fillText(word, x + dx, y + dy); }      // and once more, faintly: the camera has moved
+          x += widthOf(word) + gap;
+        }
+        y += step;
+      }
+      const d = ctx.getImageData(0, 0, gw, gh).data;
+      let mask = new Float32Array(gw * gh), next = new Float32Array(gw * gh);
+      for (let i = 0; i < mask.length; i++) mask[i] = d[4 * i + 3] / 255;
+      for (let pass = 0; pass < (blur ? 2 : 0); pass++) {
+        for (let v = 0; v < gh; v++) for (let u = 0; u < gw; u++) next[v * gw + u] = (mask[v * gw + (u ? u - 1 : 0)] + mask[v * gw + u] + mask[v * gw + (u < gw - 1 ? u + 1 : u)]) / 3;
+        for (let v = 0; v < gh; v++) for (let u = 0, a = (v ? v - 1 : 0) * gw, b = v * gw, c = (v < gh - 1 ? v + 1 : v) * gw; u < gw; u++) mask[b + u] = (next[a + u] + next[b + u] + next[c + u]) / 3;
+      }
+      const strong = s.wear / 100;
+      return (out, x, y) => {
+        adjust(out, x, y);
+        const uneven = unit(.72 + .75 * grainAt(x / short * 2.6 + ox, y / short * 2.6 + oy) + .3 * grainAt(x / short * 7 + oy, y / short * 7 + ox));       // the light was not the same all over
+        const t = strong * (1 - .8 * away * (1 - uneven)) * between(mask, gw, gh, (x + .5) / w * gw - .5, (y + .5) / h * gh - .5);
+        if (t < .002) return;
+        const shade = 1 - .5 * t * rise(.299 * out[0] + .587 * out[1] + .114 * out[2], 130, 235);
+        for (let c = 0; c < 3; c++) out[c] = (255 - (255 - out[c]) * (1 - light[c] / 255 * t)) * shade;
+      };
+    },
+
     // Saved as a JPEG again and again, each time cut in blocks at a slightly different place.
     jpeg({ s, source, w, h, size, adjust }) {
       const small = reduced(source, w, h, Math.min(640, 8 / (.01 + .05 * size))), [r, g, b] = adjusted(small, adjust, w, h), { w: gw, h: gh } = small, n = gw * gh;
@@ -564,7 +654,7 @@
   });
 
   // ---------- the controls ----------
-  const effect = $('effect'), inks = ['dark', 'second', 'light'].map(name => ({ name, input: $(`ink-${name}`) }));
+  const effect = $('effect'), inks = ['dark', 'second', 'light'].map(name => ({ name, input: $(`ink-${name}`), usual: document.querySelector(`label[for=ink-${name}]`).textContent }));
   const sliders = [...document.querySelectorAll('[data-setting]')].map(input => {
     const row = input.parentElement, label = row.querySelector('span');
     return { name: input.dataset.setting, input, row, label, usual: label.textContent, output: row.querySelector('output') };
@@ -577,8 +667,12 @@
       if (name === 'seed') {
         $('shuffle').hidden = false;
         box.append($('shuffle'));
+      } else if (name === 'text' || name === 'font') {
+        $(`${name}-row`).hidden = false;
+        box.append($(`${name}-row`));
       } else if (inks.some(i => i.name === name)) {
-        $(`ink-${name}`).closest('#inks > div').hidden = false;
+        const part = $(`ink-${name}`).closest('#inks > div');
+        part.hidden = false; part.querySelector('label').textContent = label || inks.find(i => i.name === name).usual;
         $('inks').hidden = false;
         box.append($('inks'));                                                            // (they always follow each other)
       } else {
@@ -595,13 +689,14 @@
     const own = recipe === OWN, { effect: kind } = recipe.values;
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
-    $('inks').hidden = $('shuffle').hidden = true;
+    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = true;
+    if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => tool.update());
     $('customise').hidden = own;
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
-    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && kind !== 'jpeg' && kind !== 'screen' ? ['seed'] : [])]);
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
+      ...(kind === 'text' ? ['font', 'text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !['jpeg', 'screen', 'text'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
   }
@@ -610,6 +705,8 @@
     const { values } = recipe;
     for (const { name, input, output } of sliders) { const value = name === 'darkness' ? 0 - values.brightness : values[name]; input.value = value; output.textContent = value; }
     effect.value = values.effect;
+    $('font').value = values.font;
+    if ($('text').value !== values.text) $('text').value = values.text;
     $('reset').disabled = Object.keys(PLAIN).every(k => values[k] === recipe.start[k]);
     for (const { name, input } of inks) if (document.activeElement !== input && input.value !== values[name]) {
       input.value = values[name];
@@ -627,6 +724,9 @@
   });
   effect.addEventListener('change', () => { recipe.values.effect = effect.value; arrange(); update(); });
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
+  $('font').addEventListener('change', () => { recipe.values.font = $('font').value; arrange(); update(); });
+  $('text').addEventListener('input', () => { recipe.values.text = $('text').value; update(); });
+  $('new-text').addEventListener('click', () => { recipe.values.text = someText(2 + Math.floor(Math.random() * 1e6)); update(); });
   $('shuffle').addEventListener('click', () => { recipe.values.seed++; update(); });
   $('reset').addEventListener('click', () => { recipe.values = { ...recipe.start }; arrange(); update(); });
   $('customise').addEventListener('click', () => { OWN.values = { ...recipe.values }; choose(OWN); $('settings-label').focus(); });

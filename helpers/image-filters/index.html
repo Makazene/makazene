@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="../../res/css/space-grotesk.css?v=4fe88484" />
     <link rel="stylesheet" href="../../res/css/coloris.min.css?v=1a2db12c" />
     <link rel="stylesheet" href="../shared/batch-tool.css?v=6634e5ce" />
-    <link rel="stylesheet" href="./styles.css?v=e3558434" />
+    <link rel="stylesheet" href="./styles.css?v=3f555bc1" />
 
     <script defer src="../../res/js/error-modal.js?v=cfd50576"></script>
     <script defer src="../../res/js/coloris.min.js?v=84f1290b"></script>
-    <script defer src="../shared/batch-tool.js?v=1ac88a9e"></script>
-    <script defer src="./filters.js?v=3651b262"></script>
+    <script defer src="../shared/batch-tool.js?v=e252eef8"></script>
+    <script defer src="./filters.js?v=a59bbb31"></script>
 </head>
 <body>
     <main id="image-panel">
@@ -59,6 +59,22 @@
                         <label class="setting"><span>Generations</span><input type="range" data-setting="passes" min="1" max="10" value="1" /><output>1</output></label>
                         <label class="setting"><span>Wear</span><input type="range" data-setting="wear" min="0" max="100" value="50" /><output>50</output></label>
                         <label class="setting"><span>Misalignment</span><input type="range" data-setting="slip" min="0" max="100" value="40" /><output>40</output></label>
+                        <label class="setting"><span>Line spacing</span><input type="range" data-setting="leading" min="60" max="300" value="130" /><output>130</output></label>
+                        <div id="text-row">
+                            <label for="text">Text</label>
+                            <textarea id="text" rows="5" maxlength="6000" spellcheck="false"></textarea>
+                            <button type="button" class="action-pill" id="new-text">New random text</button>
+                        </div>
+                        <label class="setting" id="font-row"><span>Font</span><select id="font">
+                            <option value="serif">Serif</option>
+                            <option value="fine">Fine serif</option>
+                            <option value="sans">Sans serif</option>
+                            <option value="narrow">Narrow</option>
+                            <option value="headline">Headline</option>
+                            <option value="typewriter">Typewriter</option>
+                            <option value="worn">Worn typewriter</option>
+                            <option value="hand">Handwriting</option>
+                        </select></label>
                         <div id="inks">
                             <div><label for="ink-dark">Ink</label><input type="text" class="ink colour-field" id="ink-dark" value="#1c1a17" data-coloris spellcheck="false" autocomplete="off" /></div>
                             <div><label for="ink-second">Second ink</label><input type="text" class="ink colour-field" id="ink-second" value="#f0503c" data-coloris spellcheck="false" autocomplete="off" /></div>
@@ -87,6 +103,7 @@
                         <option value="press">Pressed ink</option>
                         <option value="scratched">Scratches and dust</option>
                         <option value="screen">Screen lines</option>
+                        <option value="text">Text behind</option>
                         </select>
                         <div id="effect-settings"></div>
                     </div>
