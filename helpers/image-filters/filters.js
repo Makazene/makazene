@@ -450,16 +450,31 @@
         for (let v = 0; v < gh; v++) for (let u = 0; u < gw; u++) next[v * gw + u] = (mask[v * gw + (u ? u - 1 : 0)] + mask[v * gw + u] + mask[v * gw + (u < gw - 1 ? u + 1 : u)]) / 3;
         for (let v = 0; v < gh; v++) for (let u = 0, a = (v ? v - 1 : 0) * gw, b = v * gw, c = (v < gh - 1 ? v + 1 : v) * gw; u < gw; u++) mask[b + u] = (next[a + u] + next[b + u] + next[c + u]) / 3;
       }
+      // The surroundings of the letters: the same page, blurred by about half a letter.
+      const around = Float32Array.from(mask), reach = Math.max(1, Math.round(letter * pen * .3));
+      for (let pass = 0; pass < 2; pass++) for (const [lines, length, line, along] of [[gh, gw, gw, 1], [gw, gh, 1, gw]]) {
+        const row = new Float32Array(length);
+        for (let n = 0; n < lines; n++) {
+          const start = n * line;
+          let sum = 0;
+          for (let i = 0; i < length; i++) row[i] = around[start + i * along];
+          for (let i = -reach; i <= reach; i++) sum += row[Math.max(0, Math.min(length - 1, i))];
+          for (let i = 0; i < length; i++) {
+            around[start + i * along] = sum / (2 * reach + 1);
+            sum += row[Math.min(length - 1, i + reach + 1)] - row[Math.max(0, i - reach)];
+          }
+        }
+      }
       const strong = s.wear / 100, own = .299 * light[0] + .587 * light[1] + .114 * light[2];
       return (out, x, y) => {
         adjust(out, x, y);
         const uneven = unit(.72 + .75 * grainAt(x / short * 2.6 + ox, y / short * 2.6 + oy) + .3 * grainAt(x / short * 7 + oy, y / short * 7 + ox));       // the light was not the same all over
-        const t = strong * (1 - .8 * away * (1 - uneven)) * between(mask, gw, gh, (x + .5) / w * gw - .5, (y + .5) / h * gh - .5);
-        if (t < .002) return;
-        // Towards the colour of the text. Where the picture is about as light or as dark as the text, the picture gives way a little, so that
-        // black text can be made out in the shadows as white text can in the sky.
-        const l = .299 * out[0] + .587 * out[1] + .114 * out[2], alike = t * (1 - rise(Math.abs(l - own), 20, 125));
-        for (let c = 0; c < 3; c++) { const v = out[c] + (light[c] - out[c]) * t; out[c] = own > 127 ? v * (1 - .5 * alike) : v + (255 - v) * .5 * alike; }
+        const u = (x + .5) / w * gw - .5, v = (y + .5) / h * gh - .5, much = strong * (1 - .8 * away * (1 - uneven)), ink = between(mask, gw, gh, u, v), t = much * ink, near = much * Math.min(1, 2.2 * between(around, gw, gh, u, v));
+        if (near < .002 && t < .002) return;
+        // The letters take the colour of the text and nothing else. Where the picture is about as dark (or as light) as they are, it is the picture
+        // around them that gives way, so that black text stays black in the shadows and can still be made out.
+        const l = .299 * out[0] + .587 * out[1] + .114 * out[2], lift = .7 * near * (1 - Math.min(1, 1.7 * ink)) * (1 - rise(Math.abs(l - own), 20, 125)), far = own > 127 ? 0 : 255;
+        for (let c = 0; c < 3; c++) { const p = out[c] + (far - out[c]) * lift; out[c] = p + (light[c] - p) * t; }
       };
     },
 
