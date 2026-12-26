@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="../../res/css/space-grotesk.css?v=4fe88484" />
     <link rel="stylesheet" href="../../res/css/coloris.min.css?v=1a2db12c" />
     <link rel="stylesheet" href="../shared/batch-tool.css?v=6634e5ce" />
-    <link rel="stylesheet" href="./styles.css?v=32b23578" />
+    <link rel="stylesheet" href="./styles.css?v=e6132411" />
 
     <script defer src="../../res/js/error-modal.js?v=cfd50576"></script>
     <script defer src="../../res/js/coloris.min.js?v=84f1290b"></script>
     <script defer src="../shared/batch-tool.js?v=146ae1da"></script>
-    <script defer src="./filters.js?v=2701704e"></script>
+    <script defer src="./filters.js?v=05d9cf9e"></script>
 </head>
 <body>
     <main id="image-panel">
@@ -78,6 +78,14 @@
                             <option value="worn">Worn typewriter</option>
                             <option value="hand">Handwriting</option>
                         </select></label>
+                        <label class="setting" id="lens-row"><span>Lens filter</span><select id="lens">
+                            <option value="none">None</option>
+                            <option value="yellow">Yellow: darker skies</option>
+                            <option value="orange">Orange: dark skies</option>
+                            <option value="red">Red: darkest skies</option>
+                            <option value="green">Green: lighter leaves</option>
+                        </select></label>
+                        <label class="setting" id="frame-row"><span>Border</span><input type="checkbox" id="frame" checked /></label>
                         <div id="inks">
                             <div><label for="ink-dark">Ink</label><input type="text" class="ink colour-field" id="ink-dark" value="#1c1a17" data-coloris spellcheck="false" autocomplete="off" /></div>
                             <div><label for="ink-second">Second ink</label><input type="text" class="ink colour-field" id="ink-second" value="#f0503c" data-coloris spellcheck="false" autocomplete="off" /></div>
@@ -120,6 +128,19 @@
                         <option value="pc">Old PC</option>
                         <option value="teletext">Teletext</option>
                         <option value="letters">Text characters</option>
+                        <optgroup label="Films">
+                            <option value="portra">Portra 400</option>
+                            <option value="gold">Kodak Gold 200</option>
+                            <option value="ektar">Ektar 100</option>
+                            <option value="superia">Superia X-TRA 400</option>
+                            <option value="velvia">Velvia 50</option>
+                            <option value="ultra">Agfa Ultra 50</option>
+                            <option value="sx70">Polaroid SX-70</option>
+                            <option value="hp5">HP5 Plus 400</option>
+                            <option value="trix">Tri-X 400</option>
+                            <option value="tmax">T-Max 100</option>
+                            <option value="p3200">T-Max P3200</option>
+                        </optgroup>
                         </select>
                         <div id="effect-settings"></div>
                     </div>

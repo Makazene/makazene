@@ -47,7 +47,27 @@
     })).then(ready);
   }
 
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', frame: true, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  // ---------- films ----------
+  // In the style of well-known films, set by eye from descriptions of them. contrast: 0 is as it was. black and white: the darkest and the lightest
+  // tone. bright: how much the middle tones are lifted. colour: 1 is as it was. hues: [which hue in degrees, how wide, turned by, stronger, lighter].
+  // shadows and lights: colour added to them. mix (black and white film): how strongly it sees red, green and blue. grain, cell: how much, how large.
+  const FILMS = {
+    portra: { name: 'Portra 400', contrast: .05, black: .05, white: .975, bright: .6, colour: .86, hues: [[28, 32, -3, 1.08, 1.06], [215, 50, -14, .72, 1.1], [120, 50, -14, .72, 1.06]], shadows: [.01, .012, .01], lights: [.034, .012, -.034], grain: .032, cell: 1.4 },
+    gold: { name: 'Kodak Gold 200', contrast: .22, black: .04, white: .97, bright: .33, colour: 1.1, hues: [[45, 42, -3, 1.35, 1.06], [215, 50, -20, .6, 1.06], [120, 50, -28, 1.05, 1.05]], shadows: [.045, .016, -.03], lights: [.075, .03, -.15], grain: .04, cell: 1.5 },
+    ektar: { name: 'Ektar 100', contrast: .38, black: .004, white: .99, bright: .12, colour: 1.2, hues: [[0, 35, -5, 1.25, .95], [215, 45, -16, 1.1, .98], [45, 30, -6, .9, 1.03]], shadows: [-.016, .002, .024], lights: [0, .002, .012], grain: .01, cell: 1 },
+    superia: { name: 'Superia X-TRA 400', contrast: .34, black: .035, white: .96, bright: .17, colour: 1.02, hues: [[120, 50, 18, 1.3, 1], [215, 45, -16, .92, 1.02], [10, 30, -8, 1.15, .98]], shadows: [-.035, .045, .02], lights: [-.012, .02, -.004], grain: .055, cell: 1.6 },
+    velvia: { name: 'Velvia 50', contrast: .6, black: 0, white: .99, bright: 0, colour: 1.36, hues: [[120, 55, -6, 1.35, .96], [225, 45, -7, 1.12, .9], [5, 30, 4, 1.2, .96], [40, 30, -3, 1.12, 1]], shadows: [-.004, -.006, .014], lights: [.01, -.004, .006], grain: .012, cell: 1 },
+    ultra: { name: 'Agfa Ultra 50', contrast: .46, black: .012, white: .975, bright: .12, colour: 1.6, hues: [[15, 45, 6, 1.35, 1.06], [50, 28, -4, 1.35, 1.06], [215, 40, -10, 1.1, 1], [120, 40, -14, .92, 1]], shadows: [.02, .004, -.012], lights: [.035, .012, -.045], grain: .03, cell: 1.3 },
+    sx70: { name: 'Polaroid SX-70', contrast: .1, black: .11, white: .92, bright: .43, colour: .72, hues: [[215, 55, -26, .75, 1.1], [120, 50, -18, .7, 1.02], [8, 32, 8, 1.12, 1.02]], shadows: [-.014, .026, .004], lights: [.045, .022, -.095], grain: .014, cell: 2, edges: .2 },
+    hp5: { name: 'HP5 Plus 400', mix: [.3, .48, .22], contrast: .12, black: .06, white: .965, bright: .5, grain: .048, cell: 1.7 },
+    trix: { name: 'Tri-X 400', mix: [.36, .44, .2], contrast: .7, black: .016, white: .99, bright: .5, grain: .062, cell: 1.6 },
+    tmax: { name: 'T-Max 100', mix: [.42, .44, .14], contrast: .2, black: .004, white: .995, bright: .43, grain: .006, cell: 1 },
+    p3200: { name: 'T-Max P3200', mix: [.42, .4, .18], contrast: .55, black: .05, white: .96, bright: .5, grain: .115, cell: 2.3 }
+  };
+  const LENSES = { none: [1, 1, 1], yellow: [1, .95, .45], orange: [1, .7, .2], red: [1, .28, .06], green: [.55, 1, .45] };      // how much red, green and blue a coloured lens lets through
+  const BORDER = { side: .06, top: .075, bottom: .25, colour: '#f4f1e8' };                 // around an instant photo, as shares of its shorter side
+
   // Name, starting values, controls in the order shown. A control may have its own label here: 'size:Dot size'.
   // 'darkness' is brightness the other way round; 'dark', 'second' and 'light' are the colours of the ink, the second ink and the paper;
   // 'seed' is the button that makes new random marks.
@@ -57,6 +77,7 @@
     ['Noir', { colour: 0, contrast: 45, brightness: -8, edges: 55, grain: 30 }, ['contrast', 'edges', 'grain']],
     ['Old photo', { colour: 60, warmth: 35, fade: 45, edges: 25, grain: 25 }, ['fade', 'warmth', 'edges', 'grain']],
     ['Vignette', { edges: 65 }, ['edges:Strength', 'brightness', 'contrast']],
+    ...Object.entries(FILMS).map(([effect, film]) => [film.name, { effect, wear: 100, slip: 50 }, film.mix ? ['lens', 'brightness', 'contrast', 'slip:Grain'] : ['wear:Strength', 'brightness', 'contrast', 'slip:Grain', ...(effect === 'sx70' ? ['frame'] : [])]]),
     ['Two inks', { effect: 'duotone', contrast: 15, dark: '#1f2a5c', light: '#f6dfc4' }, ['dark', 'light', 'contrast']],
     ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
     ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }, ['size:Dot size', 'colour', 'brightness']],
@@ -101,6 +122,8 @@
     lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching', bright: 'Dots', muted: 'Dots', pocket: 'Dots', pc: 'Dots' };
   const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
     lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust', engraved: 'Waviness', pocket: 'Edge strength' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
+
+  for (const [effect, film] of Object.entries(FILMS)) { SLIPS[effect] = 'Grain'; if (!film.mix) WORN_BY[effect] = 'Strength'; }
 
   const $ = id => document.getElementById(id);
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -959,11 +982,74 @@
     }
   };
 
+  // What a colour film makes of every colour: a table of SIDE × SIDE × SIDE colours, made when the film is first used.
+  const SIDE = 33, tables = {};
+  function toneOf(film) {
+    return v => { v = unit(v); v += film.bright * v * (1 - v); v += (v * v * (3 - 2 * v) - v) * film.contrast * 1.25; return film.black + (film.white - film.black) * unit(v); };
+  }
+  function tableOf(effect) {
+    if (tables[effect]) return tables[effect];
+    const film = FILMS[effect], tone = toneOf(film), table = tables[effect] = new Float32Array(SIDE ** 3 * 3);
+    for (let i = 0; i < SIDE ** 3; i++) {
+      let r = Math.floor(i / SIDE / SIDE) / (SIDE - 1), g = Math.floor(i / SIDE) % SIDE / (SIDE - 1), b = i % SIDE / (SIDE - 1);
+      const most = Math.max(r, g, b), range = most - Math.min(r, g, b), l = .3 * r + .59 * g + .11 * b, strong = rise(range, .04, .2);
+      const hue = !range ? 0 : 60 * (most === r ? ((g - b) / range + 6) % 6 : most === g ? (b - r) / range + 2 : (r - g) / range + 4);
+      let turn = 0, colour = film.colour, lighter = 1;
+      for (const [at, wide, by, stronger, light] of film.hues) {
+        const away = Math.abs((hue - at + 540) % 360 - 180) / (wide * .6), k = Math.exp(-away * away / 2) * strong;
+        turn += by * k; colour *= 1 + (stronger - 1) * k; lighter *= 1 + (light - 1) * k;
+      }
+      const cos = Math.cos(turn * Math.PI / 180), sin = Math.sin(turn * Math.PI / 180) / Math.sqrt(3), k = (1 - cos) / 3;             // turned around the greys
+      [r, g, b] = [r * (cos + k) + g * (k - sin) + b * (k + sin), r * (k + sin) + g * (cos + k) + b * (k - sin), r * (k - sin) + g * (k + sin) + b * (cos + k)];
+      if (colour > 1) colour = 1 + (colour - 1) * (1 - .55 * range);                      // colours that are strong already gain less
+      const c = [r, g, b].map(v => tone((l + (v - l) * colour) * lighter)), after = .3 * c[0] + .59 * c[1] + .11 * c[2], low = 1 - rise(after, 0, .6), high = rise(after, .35, 1);
+      for (let n = 0; n < 3; n++) table[3 * i + n] = 255 * unit(c[n] + film.shadows[n] * low + film.lights[n] * high);
+    }
+    return table;
+  }
+
+  function filmed({ s, w, h, short, adjust, seed }) {
+    const film = FILMS[s.effect], raw = film.cell * short / 1000, cell = Math.max(1, raw), much = film.grain * s.slip / 50 * 255 * .8 * Math.min(1, Math.max(.35, raw));      // grain too fine to be seen in a small preview is weaker there
+    const random = randomiser(seed), ox = random() * 256, oy = random() * 256, a = .8 / cell, b = .6 / cell;
+    const grain = (x, y) => grainAt(x / cell + ox, y / cell + oy) + grainAt(x * a + y * b + oy, y * a - x * b + ox);                                    // (two layers, one of them turned, so that no pattern shows)
+    const weight = l => much * (.3 + 2.8 * l * (1 - l));                                  // most in the middle tones
+    if (film.mix) {
+      const tone = toneOf(film), through = film.mix.map((v, i) => v * LENSES[s.lens][i]), sum = through[0] + through[1] + through[2];
+      const linear = Float32Array.from({ length: 1021 }, (_, i) => (i / 1020) ** 2.2), result = Float32Array.from({ length: 2001 }, (_, i) => 255 * tone((i / 2000) ** (2 / 2.2)));      // (evenly spaced in the root, for the dark tones)
+      return (out, x, y) => {
+        adjust(out, x, y);
+        const light = (linear[Math.round(out[0] * 4)] * through[0] + linear[Math.round(out[1] * 4)] * through[1] + linear[Math.round(out[2] * 4)] * through[2]) / sum;
+        let v = result[Math.round(Math.sqrt(light) * 2000)];
+        if (much) v += grain(x, y) * weight(v / 255);
+        out[0] = out[1] = out[2] = clamp(v);
+      };
+    }
+    const table = tableOf(s.effect), k = s.wear / 100, top = SIDE - 1.001, corner = [0, 0, 0];
+    return (out, x, y) => {
+      adjust(out, x, y);
+      const r = out[0] / 255 * top, g = out[1] / 255 * top, bl = out[2] / 255 * top, ri = r | 0, gi = g | 0, bi = bl | 0, fr = r - ri, fg = g - gi, fb = bl - bi, at = ((ri * SIDE + gi) * SIDE + bi) * 3;
+      const R = SIDE * SIDE * 3, G = SIDE * 3;
+      for (let c = 0; c < 3; c++) {
+        const i = at + c;
+        const near = (table[i] * (1 - fb) + table[i + 3] * fb) * (1 - fg) + (table[i + G] * (1 - fb) + table[i + G + 3] * fb) * fg;
+        const far = (table[i + R] * (1 - fb) + table[i + R + 3] * fb) * (1 - fg) + (table[i + R + G] * (1 - fb) + table[i + R + G + 3] * fb) * fg;
+        corner[c] = out[c] + (near + (far - near) * fr - out[c]) * k;
+      }
+      let dim = 1;
+      if (film.edges) { const dx = x / w - .5, dy = y / h - .5; dim = 1 - film.edges * k * rise(dx * dx + dy * dy, .15, .55); }
+      const speck = much ? weight((.3 * corner[0] + .59 * corner[1] + .11 * corner[2]) / 255) : 0, all = speck ? grain(x, y) * .75 * speck : 0, own = s.draft ? 0 : speck * .7;      // (partly the same for the three colours; entirely in a draft, which is quicker)
+      out[0] = clamp(corner[0] * dim + all + (own && own * grainAt(x / cell + oy, y / cell + 71)));
+      out[1] = clamp(corner[1] * dim + all + (own && own * grainAt(x / cell + 113, y / cell + ox)));
+      out[2] = clamp(corner[2] * dim + all + (own && own * grainAt(x / cell + 37, y / cell + 191 + oy)));
+    };
+  }
+  for (const effect of Object.keys(FILMS)) WORN[effect] = filmed;
+
   function* paint(ctx, source, w, h, s, seed) {
     const short = Math.min(w, h), size = s.size / 100, { effect } = s, adjust = adjuster(s, w, h), dark = rgb(s.dark), light = rgb(s.light);
     ctx.imageSmoothingQuality = 'high';
-    if (['dots', 'comic', 'solid', 'rough'].includes(effect)) {                  // without the finest detail, which would break up the dots and shapes
-      const soft = reduced(source, w, h, effect === 'solid' ? 700 - 600 * Math.sqrt(size) : 4 / (.006 + .03 * size));
+    if (['dots', 'comic', 'solid', 'rough', 'sx70'].includes(effect)) {                  // without the finest detail, which would break up the dots and shapes
+      const soft = reduced(source, w, h, effect === 'sx70' ? 620 : effect === 'solid' ? 700 - 600 * Math.sqrt(size) : 4 / (.006 + .03 * size));
       ctx.drawImage(source, 0, 0, w, h);                                                  // (keeps the see-through parts)
       ctx.globalCompositeOperation = 'source-atop'; ctx.drawImage(soft.canvas, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
     } else ctx.drawImage(source, 0, 0, w, h);
@@ -1045,11 +1131,26 @@
     if (special && special.over) { ctx.globalCompositeOperation = 'source-atop'; special.over(ctx); ctx.globalCompositeOperation = 'source-over'; }
   }
 
+  // The size of the result, and where the picture is in it: an instant photo has a border around it, wider at the bottom.
+  function layout(w, h, s) {
+    const short = s.effect === 'sx70' && s.frame ? Math.min(w, h) : 0, side = Math.round(short * BORDER.side), top = Math.round(short * BORDER.top);
+    return { x: side, y: top, w: w + 2 * side, h: h + top + Math.round(short * BORDER.bottom) };
+  }
+
   function* draw(canvas, source, p, scale, settings) {
-    canvas.width = Math.max(1, Math.round(p.w * scale)); canvas.height = Math.max(1, Math.round(p.h * scale));
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const w = Math.max(1, Math.round(p.w * scale)), h = Math.max(1, Math.round(p.h * scale)), whole = layout(w, h, settings), inside = whole.x ? document.createElement('canvas') : canvas;
+    inside.width = w; inside.height = h;
+    const ctx = inside.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('No canvas');
-    yield* paint(ctx, source, canvas.width, canvas.height, settings, seedOf(p, settings));
+    yield* paint(ctx, source, w, h, settings, seedOf(p, settings));
+    if (inside === canvas) return;
+    canvas.width = whole.w; canvas.height = whole.h;
+    const page = canvas.getContext('2d'), line = Math.min(w, h) / 500;
+    if (!page) throw new Error('No canvas');
+    page.fillStyle = BORDER.colour; page.fillRect(0, 0, whole.w, whole.h);
+    page.fillStyle = 'rgba(70, 60, 45, 0.28)'; page.fillRect(whole.x - line, whole.y - line, w + 2 * line, h + 2 * line);      // the edge of the opening
+    page.drawImage(inside, whole.x, whole.y);
+    inside.width = inside.height = 0;                                                     // gives the memory back at once
   }
 
   // ---------- the recipes, each shown on a small piece of the first picture ----------
@@ -1080,6 +1181,7 @@
   // The recipes are shown one group at a time, in this order (each has to be in one of them); "Make your own" has a place of its own above them.
   const GROUPS = {
     Photo: ['Black & white', 'Noir', 'Old photo', 'Vignette'],
+    Film: Object.values(FILMS).map(film => film.name),
     Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Stamp', 'Letterpress', 'Engraving'],
     Darkroom: ['Ghost text', 'Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram', 'Tarnished'],
     Worn: ['Photocopy', 'Fax', 'Carbon copy', 'Worn riso', 'Misprint'],
@@ -1119,7 +1221,7 @@
   const tool = window.BatchTool({
     settings: showing => ({ ...(comparing ? PLAIN : recipe.values), draft: Boolean(showing) && !settled }),
     draw,
-    size: p => `${p.w} × ${p.h} pixels`,
+    size: (p, settings) => { const { w, h } = layout(p.w, p.h, settings); return `${w} × ${h} pixels`; },
     shares: 'the same filter',
     suffix: 'filter',
     changed: pictures => {
@@ -1145,7 +1247,7 @@
       if (name === 'seed') {
         $('shuffle').hidden = false;
         box.append($('shuffle'));
-      } else if (name === 'text' || name === 'font') {
+      } else if (['text', 'font', 'lens', 'frame'].includes(name)) {
         $(`${name}-row`).hidden = false;
         box.append($(`${name}-row`));
       } else if (inks.some(i => i.name === name)) {
@@ -1167,7 +1269,7 @@
     const own = recipe === OWN, { effect: kind } = recipe.values;
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
-    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = true;
+    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('frame-row').hidden = true;
     if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => tool.update());
     $('text').placeholder = kind === 'letters' ? 'Type here to make the picture out of your own words. Leave it empty for symbols.' : '';
     $('swap-inks').textContent = kind === 'letters' ? 'Swap colours' : 'Swap ink and paper';
@@ -1176,13 +1278,13 @@
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
     if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
   }
 
-  const SLOW = ['lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved'];
+  const SLOW = ['lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved', ...Object.keys(FILMS).filter(effect => !FILMS[effect].mix)];
   let settled = true, settling = 0;                                                       // these are drawn roughly at first, and well as soon as the controls are left alone
   function update() {
     const { values } = recipe;
@@ -1191,7 +1293,7 @@
     settling = setTimeout(() => { settled = true; if (SLOW.includes(recipe.values.effect)) tool.update(); }, 180);
     for (const { name, input, output } of sliders) { const value = name === 'darkness' ? 0 - values.brightness : values[name]; input.value = value; output.textContent = value; }
     effect.value = values.effect;
-    $('font').value = values.font;
+    $('font').value = values.font; $('lens').value = values.lens; $('frame').checked = values.frame;
     if ($('text').value !== values.text) $('text').value = values.text;
     $('reset').disabled = Object.keys(PLAIN).every(k => values[k] === recipe.start[k]);
     for (const { name, input } of inks) if (document.activeElement !== input && input.value !== values[name]) {
@@ -1208,8 +1310,10 @@
     if (name === 'darkness') recipe.values.brightness = 0 - input.valueAsNumber; else recipe.values[name] = input.valueAsNumber;
     update();
   });
-  effect.addEventListener('change', () => { recipe.values.effect = effect.value; arrange(); update(); });
+  effect.addEventListener('change', () => { recipe.values.effect = effect.value; if (FILMS[effect.value]) Object.assign(recipe.values, { wear: 100, slip: 50 }); arrange(); update(); });
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
+  $('lens').addEventListener('change', () => { recipe.values.lens = $('lens').value; update(); });
+  $('frame').addEventListener('change', () => { recipe.values.frame = $('frame').checked; update(); });
   $('font').addEventListener('change', () => { recipe.values.font = $('font').value; arrange(); update(); });
   $('text').addEventListener('input', () => { recipe.values.text = $('text').value; update(); });
   $('new-text').addEventListener('click', () => { recipe.values.text = someText(2 + Math.floor(Math.random() * 1e6)); update(); });
