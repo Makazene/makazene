@@ -15,6 +15,7 @@
     ['Black & white', { colour: 0, contrast: 8 }, ['brightness', 'contrast', 'grain']],
     ['Noir', { colour: 0, contrast: 45, brightness: -8, edges: 55, grain: 30 }, ['contrast', 'edges', 'grain']],
     ['Old photo', { colour: 60, warmth: 35, fade: 45, edges: 25, grain: 25 }, ['fade', 'warmth', 'edges', 'grain']],
+    ['Vignette', { edges: 65 }, ['edges:Strength', 'brightness', 'contrast']],
     ['Two inks', { effect: 'duotone', contrast: 15, dark: '#1f2a5c', light: '#f6dfc4' }, ['dark', 'light', 'contrast']],
     ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
     ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }, ['size:Dot size', 'colour', 'brightness']],
