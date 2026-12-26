@@ -25,7 +25,6 @@
     ['Photocopy', { effect: 'copy', contrast: 20 }, ['passes', 'darkness', 'contrast', 'dark', 'light', 'seed']],
     ['Worn riso', { effect: 'rough', contrast: 25, size: 20, dark: '#14655a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'wear', 'seed']],
     ['Misprint', { effect: 'misprint', contrast: 20, brightness: 8, colour: 130, size: 15, dark: '#1d5fa8', light: '#f7f1e3' }, ['dark', 'second', 'light', 'slip:Misalignment', 'size:Dot size', 'wear:Patchy ink', 'seed']],
-    ['Worn ink', { effect: 'worn', contrast: 15, colour: 85, light: '#efe8d8' }, ['wear', 'size:Crack size', 'colour', 'light', 'seed']],
     ['Carbon copy', { effect: 'carbon', contrast: 15, dark: '#37389a', light: '#f3efe2' }, ['dark', 'light', 'darkness', 'wear:Smudges', 'size:Softness', 'seed']],
     ['Fax', { effect: 'fax', contrast: 20, brightness: 8, size: 20, dark: '#2b2a33', light: '#e9e6dc' }, ['wear:Bad line', 'size:Coarseness', 'darkness', 'contrast', 'seed']],
     ['Saved too often', { effect: 'jpeg', contrast: 20, colour: 140, size: 40, wear: 70 }, ['wear:Times saved', 'size:Block size', 'colour', 'contrast']],
@@ -33,10 +32,10 @@
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
-    misprint: ['dark', 'second', 'light'], worn: ['light'] };                             // the colours that each effect is printed with
+    misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
   const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
-    rough: 'Dot size', misprint: 'Dot size', worn: 'Crack size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size' };      // what the size means to an effect; the others have none
-  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', worn: 'Wear', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors' };
+    rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size' };      // what the size means to an effect; the others have none
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors' };
   const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   const $ = id => document.getElementById(id);
@@ -243,25 +242,6 @@
       return (out, x, y) => {
         const cx = x - w / 2, cy = y - h / 2, k1 = plate(one, x, y, a1, b1, 0), k2 = plate(two, x - cy * turn - dx, y + cx * turn - dy, a2, b2, 50);
         for (let c = 0; c < 3; c++) out[c] = light[c] * (1 - k1 * (1 - dark[c] / 255)) * (1 - k2 * (1 - second[c] / 255));
-      };
-    },
-
-    // The ink has cracked and come off in flakes, and the paper shows.
-    worn({ s, short, size, adjust, light, random }) {
-      const wear = s.wear / 100, cell = short * (.018 + .09 * size), ox = random() * 256, oy = random() * 256, px = Float32Array.from({ length: 2 * 4096 }, random);
-      return (out, x, y) => {
-        adjust(out, x, y);
-        const u = x / cell, v = y / cell, a = u + .35 * grainAt(u * 1.7 + ox, v * 1.7 + oy) + .12 * grainAt(u * 6 + ox, v * 6), b = v + .35 * grainAt(u * 1.7 + oy, v * 1.7 + ox) + .12 * grainAt(u * 6, v * 6 + oy);
-        const cx = Math.floor(a), cy = Math.floor(b);
-        let first = 9, next = 9;                                                          // the distances to the two nearest points: a crack runs halfway between them
-        for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
-          const n = 2 * ((j & 63) * 64 + (i & 63)), ex = i + px[n] - a, ey = j + px[n + 1] - b, d = ex * ex + ey * ey;
-          if (d < first) { next = first; first = d; } else if (d < next) next = d;
-        }
-        const large = grainAt(x / short * 4 + ox, y / short * 4 + oy), edge = Math.sqrt(next) - Math.sqrt(first), wide = wear * (.03 + .2 * large);
-        const flake = grainAt(u * .9 + oy, v * .9 + ox) + .55 * grainAt(u * 2.7 + ox, v * 2.7 + oy) + .35 * grainAt(u * 9 + oy, v * 9) + .5 * large, limit = 1.6 - 1.75 * wear;
-        const bare = wear ? Math.max(wide > .005 ? 1 - rise(edge, wide * .7, wide + .02) : 0, rise(flake + .5 * (1 - rise(edge, 0, .3)) - .2, limit, limit + .06), wear * .35 * rise(grainAt(x / short * 260, y / short * 260 + ox), .2, .9)) : 0;
-        for (let c = 0; c < 3; c++) out[c] += (light[c] - out[c]) * bare;
       };
     },
 
