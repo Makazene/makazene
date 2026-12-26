@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="../../res/css/space-grotesk.css?v=4fe88484" />
     <link rel="stylesheet" href="../../res/css/coloris.min.css?v=1a2db12c" />
     <link rel="stylesheet" href="../shared/batch-tool.css?v=6634e5ce" />
-    <link rel="stylesheet" href="./styles.css?v=e6132411" />
+    <link rel="stylesheet" href="./styles.css?v=c06918c2" />
 
     <script defer src="../../res/js/error-modal.js?v=cfd50576"></script>
     <script defer src="../../res/js/coloris.min.js?v=84f1290b"></script>
     <script defer src="../shared/batch-tool.js?v=85fecfd6"></script>
-    <script defer src="./filters.js?v=c8175eee"></script>
+    <script defer src="./filters.js?v=ccee7f50"></script>
 </head>
 <body>
     <main id="image-panel">
@@ -41,7 +41,11 @@
                     <input type="file" id="add-input" accept="image/*" multiple hidden />
                 </li>
                 <li class="tool-group">
-                    <div class="tool-label" id="looks-label">Recipe</div>
+                    <div class="tool-label" id="looks-label" tabindex="-1">Recipe</div>
+                    <div id="applied" aria-live="polite" hidden>
+                        <span>Applied: <strong id="applied-names"></strong></span>
+                        <button type="button" class="action-pill" id="take-back" title="Takes the last filter off again, so that you can change it">Undo</button>
+                    </div>
                     <div id="own-look"></div>
                     <div id="groups" role="group" aria-label="Kinds of recipes"></div>
                     <div id="looks" role="group" aria-labelledby="looks-label"></div>
@@ -86,6 +90,18 @@
                             <option value="green">Green: lighter leaves</option>
                         </select></label>
                         <label class="setting" id="frame-row"><span>Border</span><input type="checkbox" id="frame" checked /></label>
+                        <div id="border-row" role="group" aria-label="Frame width">
+                            <div class="tool-actions width-actions">
+                                <button type="button" class="action-pill set-width" data-width="2.5" aria-pressed="false">Thin</button>
+                                <button type="button" class="action-pill set-width" data-width="5" aria-pressed="true">Normal</button>
+                                <button type="button" class="action-pill set-width" data-width="10" aria-pressed="false">Fat</button>
+                            </div>
+                            <div class="width-custom">
+                                <input type="range" id="border-slider" min="0.5" max="30" step="0.5" value="5" aria-label="Frame width" />
+                                <input type="number" id="border-number" min="0.1" max="100" step="0.5" value="5" inputmode="decimal" aria-label="Frame width, as a percentage of the shorter side" />
+                                <span aria-hidden="true">%</span>
+                            </div>
+                        </div>
                         <div id="inks">
                             <div><label for="ink-dark">Ink</label><input type="text" class="ink colour-field" id="ink-dark" value="#1c1a17" data-coloris spellcheck="false" autocomplete="off" /></div>
                             <div><label for="ink-second">Second ink</label><input type="text" class="ink colour-field" id="ink-second" value="#f0503c" data-coloris spellcheck="false" autocomplete="off" /></div>
@@ -128,6 +144,7 @@
                         <option value="pc">Old PC</option>
                         <option value="teletext">Teletext</option>
                         <option value="letters">Text characters</option>
+                        <option value="border">Frame</option>
                         <optgroup label="Films">
                             <option value="portra">Portra 400</option>
                             <option value="gold">Kodak Gold 200</option>
@@ -147,6 +164,7 @@
                     <div class="tool-actions" id="recipe-actions">
                         <button type="button" class="action-pill" id="reset">Reset</button>
                         <button type="button" class="action-pill" id="customise" title="Opens all the controls, starting from this recipe">Customise fully</button>
+                        <button type="button" class="action-pill action-pill-accent" id="apply" title="Keeps this filter on your images, so that you can put another one on top" disabled>Apply and add another filter</button>
                     </div>
                 </li>
                 <li class="tool-group">

@@ -47,7 +47,7 @@
     })).then(ready);
   }
 
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', frame: true, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // ---------- films ----------
   // In the style of well-known films, set by eye from descriptions of them. contrast: 0 is as it was. black and white: the darkest and the lightest
   // tone. bright: how much the middle tones are lifted. colour: 1 is as it was. hues: [which hue in degrees, how wide, turned by, stronger, lighter].
@@ -77,6 +77,7 @@
     ['Noir', { colour: 0, contrast: 45, brightness: -8, edges: 55, grain: 30 }, ['contrast', 'edges', 'grain']],
     ['Old photo', { colour: 60, warmth: 35, fade: 45, edges: 25, grain: 25 }, ['fade', 'warmth', 'edges', 'grain']],
     ['Vignette', { edges: 65 }, ['edges:Strength', 'brightness', 'contrast']],
+    ['Frame', { effect: 'border' }, ['border', 'light:Frame colour']],
     ...Object.entries(FILMS).map(([effect, film]) => [film.name, { effect, wear: 100, slip: 50 }, film.mix ? ['lens', 'brightness', 'contrast', 'slip:Grain'] : ['wear:Strength', 'brightness', 'contrast', 'slip:Grain', ...(effect === 'sx70' ? ['frame'] : [])]]),
     ['Two inks', { effect: 'duotone', contrast: 15, dark: '#1f2a5c', light: '#f6dfc4' }, ['dark', 'light', 'contrast']],
     ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
@@ -112,7 +113,7 @@
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
-    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'],
+    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'], border: ['light:Frame colour'],
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
   const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
@@ -1144,31 +1145,56 @@
     if (special && special.over) { ctx.globalCompositeOperation = 'source-atop'; special.over(ctx); ctx.globalCompositeOperation = 'source-over'; }
   }
 
-  // The size of the result, and where the picture is in it: an instant photo has a border around it, wider at the bottom.
+  // The size of the result, and where the picture is in it: a frame is equally wide all around, as a percentage of the shorter side (as in
+  // ../image-border), and an instant photo has a border that is wider at the bottom.
   function layout(w, h, s) {
+    if (s.effect === 'border') { const b = Math.max(1, Math.round(Math.min(w, h) * s.border / 100)); return { x: b, y: b, w: w + 2 * b, h: h + 2 * b }; }
     const short = s.effect === 'sx70' && s.frame ? Math.min(w, h) : 0, side = Math.round(short * BORDER.side), top = Math.round(short * BORDER.top);
     return { x: side, y: top, w: w + 2 * side, h: h + top + Math.round(short * BORDER.bottom) };
   }
 
-  function* draw(canvas, source, p, scale, settings) {
-    const w = Math.max(1, Math.round(p.w * scale)), h = Math.max(1, Math.round(p.h * scale)), whole = layout(w, h, settings), inside = whole.x ? document.createElement('canvas') : canvas;
+  function* stage(canvas, source, w, h, settings, seed) {                                 // one filter
+    const whole = layout(w, h, settings), inside = whole.x ? document.createElement('canvas') : canvas, frame = settings.effect === 'border';
     inside.width = w; inside.height = h;
     const ctx = inside.getContext('2d');
     if (!ctx) throw new Error('No canvas');
-    yield* paint(ctx, source, w, h, settings, seedOf(p, settings));
+    yield* paint(ctx, source, w, h, frame ? { ...settings, effect: 'none' } : settings, seed);
     if (inside === canvas) return;
     canvas.width = whole.w; canvas.height = whole.h;
     const page = canvas.getContext('2d'), line = Math.min(w, h) / 500;
     if (!page) throw new Error('No canvas');
-    page.fillStyle = BORDER.colour; page.fillRect(0, 0, whole.w, whole.h);
-    page.fillStyle = 'rgba(70, 60, 45, 0.28)'; page.fillRect(whole.x - line, whole.y - line, w + 2 * line, h + 2 * line);      // the edge of the opening
+    page.fillStyle = frame ? settings.light : BORDER.colour; page.fillRect(0, 0, whole.w, whole.h);
+    if (frame) page.clearRect(whole.x, whole.y, w, h);                                     // (see-through parts stay see-through)
+    else { page.fillStyle = 'rgba(70, 60, 45, 0.28)'; page.fillRect(whole.x - line, whole.y - line, w + 2 * line, h + 2 * line); }      // the edge of the opening
     page.drawImage(inside, whole.x, whole.y);
     inside.width = inside.height = 0;                                                     // gives the memory back at once
   }
 
+  // The picture with the filters that have been applied to it so far, one on top of the other. For the previews the last result is kept, so
+  // that only the filter being chosen has to be drawn again.
+  let applied = [], finished = new WeakMap();                                             // applied: [{ recipe, values }], a new list at every change
+  const seedAt = (p, s, at) => seedOf(p, s) + at * 7907;                                  // the same filter twice has its marks in other places
+  function* under(source, p, scale, layers) {
+    const keep = source instanceof HTMLCanvasElement, done = keep && finished.get(source), ready = done && done.layers.length <= layers.length && done.layers.every((layer, i) => layer === layers[i]);
+    let result = ready && layers.length ? done.result : source;
+    for (let i = ready ? done.layers.length : 0; i < layers.length; i++) {
+      const canvas = document.createElement('canvas'), before = result, first = before === source;
+      yield* stage(canvas, before, first ? Math.max(1, Math.round(p.w * scale)) : before.width, first ? Math.max(1, Math.round(p.h * scale)) : before.height, layers[i].values, seedAt(p, layers[i].values, i));
+      result = canvas;
+      if (keep) finished.set(source, { layers: layers.slice(0, i + 1), result }); else if (!first) before.width = before.height = 0;
+    }
+    return result;
+  }
+
+  function* draw(canvas, source, p, scale, settings) {
+    const { layers = [] } = settings, from = yield* under(source, p, scale, layers), first = from === source;
+    yield* stage(canvas, from, first ? Math.max(1, Math.round(p.w * scale)) : from.width, first ? Math.max(1, Math.round(p.h * scale)) : from.height, settings, seedAt(p, settings, layers.length));
+    if (!first && !(source instanceof HTMLCanvasElement)) from.width = from.height = 0;
+  }
+
   // ---------- the recipes, each shown on a small piece of the first picture ----------
   const THUMB = 108;
-  let recipe = OWN, comparing = false, shown = null, thumbs = 0;
+  let recipe = OWN, comparing = false, shown = null, thumbs = 0, choice = [];             // choice: the pictures
 
   function sampleScene() {                                                                // until there is a picture: a sky, the sun, hills and the sea
     const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
@@ -1193,7 +1219,7 @@
 
   // The recipes are shown one group at a time, in this order (each has to be in one of them); "Make your own" has a place of its own above them.
   const GROUPS = {
-    Photo: ['Black & white', 'Noir', 'Old photo', 'Vignette'],
+    Photo: ['Black & white', 'Noir', 'Old photo', 'Vignette', 'Frame'],
     Film: Object.values(FILMS).map(film => film.name),
     Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Stamp', 'Letterpress', 'Engraving'],
     Darkroom: ['Ghost text', 'Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram', 'Tarnished'],
@@ -1218,13 +1244,22 @@
   }
   showGroup('Photo');
 
-  function drawThumbs(source) {
-    const turn = ++thumbs, square = document.createElement('canvas'), side = Math.min(source.width, source.height);
+  function drawThumbs() {
+    const turn = ++thumbs, square = document.createElement('canvas'), [p] = choice, base = p && under(p.sample, p, p.sample.width / p.w, applied);
     square.width = square.height = THUMB;
-    square.getContext('2d').drawImage(source, (source.width - side) / 2, (source.height - side) / 2, side, side, 0, 0, THUMB, THUMB);
-    let i = 0;
+    let i = -1;
     (function next() {                                                                    // one at a time, so that nothing has to wait for them
       if (turn !== thumbs || i >= buttons.length) return;
+      if (i < 0) {                                                                        // first the picture itself, with the filters applied so far
+        const step = p ? base.next() : { done: true, value: sampleScene() };
+        if (step.done) {
+          const source = step.value, side = Math.min(source.width, source.height);
+          square.getContext('2d').drawImage(source, (source.width - side) / 2, (source.height - side) / 2, side, side, 0, 0, THUMB, THUMB);
+          i = 0;
+        }
+        requestAnimationFrame(next);
+        return;
+      }
       const { item, canvas } = buttons[i++], coarse = { ...item.start, size: ['lifted', 'lith'].includes(item.start.effect) ? item.start.size : Math.min(100, item.start.size * 2.2) };       // (larger dots, to be seen at this size)
       for (const step of draw(canvas, square, { w: THUMB, h: THUMB }, 1, coarse)) void step;
       requestAnimationFrame(next);
@@ -1232,17 +1267,19 @@
   }
 
   const tool = window.BatchTool({
-    settings: showing => ({ ...(comparing ? PLAIN : recipe.values), draft: Boolean(showing) && !settled }),
+    settings: showing => ({ ...(comparing ? PLAIN : recipe.values), layers: comparing ? [] : applied, draft: Boolean(showing) && !settled }),
     draw,
-    size: (p, settings) => { const { w, h } = layout(p.w, p.h, settings); return `${w} × ${h} pixels`; },
-    shares: 'the same filter',
+    size: (p, settings) => { const { w, h } = [...settings.layers.map(layer => layer.values), settings].reduce((at, s) => layout(at.w, at.h, s), p); return `${w} × ${h} pixels`; },
+    get shares() { return applied.length ? 'the same filters' : 'the same filter'; },
     suffix: 'filter',
     changed: pictures => {
+      choice = pictures;
       $('compare').disabled = !pictures.length;
+      listApplied();
       const first = pictures.length ? pictures[0].file : null;
       if (first === shown) return;
       shown = first;
-      drawThumbs(first ? pictures[0].sample : sampleScene());
+      drawThumbs();
     }
   });
 
@@ -1260,7 +1297,7 @@
       if (name === 'seed') {
         $('shuffle').hidden = false;
         box.append($('shuffle'));
-      } else if (['text', 'font', 'lens', 'frame'].includes(name)) {
+      } else if (['text', 'font', 'lens', 'frame', 'border'].includes(name)) {
         $(`${name}-row`).hidden = false;
         box.append($(`${name}-row`));
       } else if (inks.some(i => i.name === name)) {
@@ -1282,8 +1319,8 @@
     const own = recipe === OWN, { effect: kind } = recipe.values;
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
-    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('frame-row').hidden = true;
-    if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => tool.update());
+    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
+    if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => { finished = new WeakMap(); tool.update(); });
     $('text').placeholder = kind === 'letters' ? 'Type here to make the picture out of your own words. Leave it empty for symbols.' : '';
     $('swap-inks').textContent = kind === 'letters' ? 'Swap colours' : 'Swap ink and paper';
     $('customise').hidden = own;
@@ -1291,10 +1328,41 @@
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
     if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
+  }
+
+  const widths = [...document.querySelectorAll('.set-width')];
+
+  // The filters applied so far, with a button to take the last one back; and whether there is anything to apply.
+  function listApplied() {
+    const { values } = recipe, names = applied.map(({ recipe: item }) => item === OWN ? 'Your own' : item.name).join(' → ');
+    $('applied').hidden = !applied.length;
+    if ($('applied-names').textContent !== names) $('applied-names').textContent = names;
+    $('apply').disabled = !choice.length || Object.keys(PLAIN).every(k => values[k] === PLAIN[k]);
+  }
+
+  // The chosen filter stays on the pictures, and the next one comes on top of it. It is a list of filters until a picture is saved: they are
+  // then applied to the full-size picture one after the other.
+  function apply() {
+    applied = [...applied, { recipe, values: { ...recipe.values } }];
+    recipe.values = { ...recipe.start }; OWN.values = { ...OWN.start };
+    choose(OWN);
+    drawThumbs();
+    $('looks-label').focus({ preventScroll: true });
+    $('looks-label').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+  function takeBack() {                                                                   // the last one is the chosen filter again, as it was
+    const last = applied[applied.length - 1];
+    applied = applied.slice(0, -1);
+    last.recipe.values = last.values;
+    const group = groups.find(({ looks }) => looks.some(({ item }) => item === last.recipe));
+    if (group) showGroup(group.name);
+    choose(last.recipe);
+    drawThumbs();
+    $(applied.length ? 'take-back' : 'looks-label').focus({ preventScroll: true });
   }
 
   const SLOW = ['lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved', ...Object.keys(FILMS).filter(effect => !FILMS[effect].mix)];
@@ -1307,6 +1375,10 @@
     for (const { name, input, output } of sliders) { const value = name === 'darkness' ? 0 - values.brightness : values[name]; input.value = value; output.textContent = value; }
     effect.value = values.effect;
     $('font').value = values.font; $('lens').value = values.lens; $('frame').checked = values.frame;
+    for (const button of widths) button.setAttribute('aria-pressed', String(Number(button.dataset.width) === values.border));
+    $('border-slider').value = values.border;                                             // (stops at its end for a larger width typed in the box)
+    if (document.activeElement !== $('border-number')) { $('border-number').value = values.border; $('border-number').setAttribute('aria-invalid', 'false'); }
+    listApplied();
     if ($('text').value !== values.text) $('text').value = values.text;
     $('reset').disabled = Object.keys(PLAIN).every(k => values[k] === recipe.start[k]);
     for (const { name, input } of inks) if (document.activeElement !== input && input.value !== values[name]) {
@@ -1327,6 +1399,17 @@
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
   $('lens').addEventListener('change', () => { recipe.values.lens = $('lens').value; update(); });
   $('frame').addEventListener('change', () => { recipe.values.frame = $('frame').checked; update(); });
+  $('apply').addEventListener('click', apply);
+  $('take-back').addEventListener('click', takeBack);
+  const setBorder = value => {
+    const ok = value >= .1 && value <= 100;                                               // (false for an empty box as well)
+    if (ok) { recipe.values.border = value; update(); }
+    $('border-number').setAttribute('aria-invalid', String(!ok));
+  };
+  for (const button of widths) button.addEventListener('click', () => setBorder(Number(button.dataset.width)));
+  $('border-slider').addEventListener('input', () => setBorder($('border-slider').valueAsNumber));
+  $('border-number').addEventListener('input', () => setBorder($('border-number').valueAsNumber));
+  $('border-number').addEventListener('change', () => { $('border-number').value = recipe.values.border; $('border-number').setAttribute('aria-invalid', 'false'); });      // back to the last good width
   $('font').addEventListener('change', () => { recipe.values.font = $('font').value; arrange(); update(); });
   $('text').addEventListener('input', () => { recipe.values.text = $('text').value; update(); });
   $('new-text').addEventListener('click', () => { recipe.values.text = someText(2 + Math.floor(Math.random() * 1e6)); update(); });
@@ -1348,6 +1431,6 @@
   compare.addEventListener('blur', () => hold(false));
   compare.addEventListener('contextmenu', e => e.preventDefault());                       // a long press on a phone
 
-  drawThumbs(sampleScene());
+  drawThumbs();
   choose(OWN);
 })();

@@ -64,3 +64,9 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 .group[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(92, 62, 41, 0.25); font-weight: 700; }
 .group:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.4); }
 .group.in-use::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: var(--accent); }
+
+#apply { grid-column: 1 / -1; }
+#applied { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; padding: 5px 5px 5px 10px; border-radius: 10px; background: rgba(92, 62, 41, 0.09); color: var(--accent-dark); font-size: 13px; line-height: 1.3; }
+#looks-label { outline: none; scroll-margin-top: 14px; }
+@media (max-width: 760px) { #looks-label { scroll-margin-top: calc(48vh + 14px); scroll-margin-top: calc(48dvh + 14px); } }
+#border-row { margin-bottom: 10px; }
