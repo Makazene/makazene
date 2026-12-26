@@ -37,8 +37,11 @@
   font-size: 16px;
 }
 #effect:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
-#size-row { margin-top: 8px; }
-#inks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; color: var(--accent-dark); font-size: 13px; }
+#effect-settings:not(:empty) { margin-top: 8px; }
+h2.tool-label { margin-top: 0; outline: none; }
+#recipe-actions { margin-top: 12px; }
+#recipe-actions .action-pill { justify-content: center; }
+#inks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0; color: var(--accent-dark); font-size: 13px; }
 #inks label { display: block; margin-bottom: 4px; }
 #swap-inks { grid-column: 1 / -1; justify-content: center; }
 #compare { width: 100%; margin-top: 8px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

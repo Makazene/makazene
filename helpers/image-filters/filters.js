@@ -1,27 +1,31 @@
 /* Image filters: gives one picture, or several at once, the same look. The pictures themselves (choosing, showing, saving) are handled by
    ../shared/batch-tool.js.
 
-   A look is a set of values for the controls: first the adjustments (light, colour, grain), then one print effect. Every size (grain, dots,
+   A recipe is a set of values for the controls (the adjustments of light, colour and grain, and one print effect) with the few controls that
+   matter to it. "Make your own" has all the controls. Every size (grain, dots,
    pixels) is a share of the picture's shorter side, so the small preview and the full-size file look the same. */
 (function () {
   'use strict';
   const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, dark: '#1c1a17', light: '#ffffff' };
-  const LOOKS = [
-    ['Original', {}],
-    ['Black & white', { colour: 0, contrast: 8 }],
-    ['Noir', { colour: 0, contrast: 45, brightness: -8, edges: 55, grain: 30 }],
-    ['Old photo', { colour: 60, warmth: 35, fade: 45, edges: 25, grain: 25 }],
-    ['Two inks', { effect: 'duotone', contrast: 15, dark: '#1f2a5c', light: '#f6dfc4' }],
-    ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }],
-    ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }],
-    ['Riso', { effect: 'dots', contrast: 25, grain: 30, size: 20, dark: '#d8352a', light: '#f7f1e3' }],
-    ['Photocopy', { effect: 'copy', contrast: 20 }],
-    ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }],
-    ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }],
-    ['Pixels', { effect: 'pixels', contrast: 15 }]
-  ].map(([name, values]) => ({ name, values: { ...PLAIN, ...values } }));
+  // Name, starting values, controls in the order shown. A control may have its own label here: 'size:Dot size'.
+  // 'darkness' is brightness the other way round; 'dark' and 'light' are the colours of the ink and the paper.
+  const RECIPES = [
+    ['Make your own', {}, []],                                                            // (has all the controls: see arrange)
+    ['Black & white', { colour: 0, contrast: 8 }, ['brightness', 'contrast', 'grain']],
+    ['Noir', { colour: 0, contrast: 45, brightness: -8, edges: 55, grain: 30 }, ['contrast', 'edges', 'grain']],
+    ['Old photo', { colour: 60, warmth: 35, fade: 45, edges: 25, grain: 25 }, ['fade', 'warmth', 'edges', 'grain']],
+    ['Two inks', { effect: 'duotone', contrast: 15, dark: '#1f2a5c', light: '#f6dfc4' }, ['dark', 'light', 'contrast']],
+    ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
+    ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }, ['size:Dot size', 'colour', 'brightness']],
+    ['Riso', { effect: 'dots', contrast: 25, grain: 30, size: 20, dark: '#d8352a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'grain']],
+    ['Photocopy', { effect: 'copy', contrast: 20 }, ['darkness', 'contrast', 'dark', 'light']],
+    ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
+    ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }, ['dark', 'light', 'brightness', 'contrast']],
+    ['Pixels', { effect: 'pixels', contrast: 15 }, ['size:Pixel size', 'brightness', 'contrast', 'dark', 'light']]
+  ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
+  const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const INKS = ['duotone', 'dots', 'copy', 'solid', 'steps', 'pixels'];                   // the effects printed with the two inks
-  const SIZED = ['dots', 'comic', 'copy', 'solid', 'pixels'];                             // the effects that the size matters to
+  const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size' };      // what the size means to an effect; the others have none
 
   const $ = id => document.getElementById(id);
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -163,9 +167,9 @@
     yield* paint(ctx, source, canvas.width, canvas.height, settings);
   }
 
-  // ---------- the looks, each shown on a small piece of the first picture ----------
+  // ---------- the recipes, each shown on a small piece of the first picture ----------
   const THUMB = 108;
-  let values = { ...PLAIN }, comparing = false, shown = null, thumbs = 0;
+  let recipe = OWN, comparing = false, shown = null, thumbs = 0;
 
   function sampleScene() {                                                                // until there is a picture: a sky, the sun, hills and the sea
     const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
@@ -180,13 +184,13 @@
     return canvas;
   }
 
-  const buttons = LOOKS.map(look => {
+  const buttons = RECIPES.map(item => {
     const button = document.createElement('button'), canvas = document.createElement('canvas'), name = document.createElement('span');
-    button.type = 'button'; button.className = 'look'; canvas.setAttribute('aria-hidden', 'true'); name.textContent = look.name;
+    button.type = 'button'; button.className = 'look'; canvas.setAttribute('aria-hidden', 'true'); name.textContent = item.name;
     button.append(canvas, name);
-    button.addEventListener('click', () => { values = { ...look.values }; update(); });
+    button.addEventListener('click', () => choose(item));
     $('looks').append(button);
-    return { look, button, canvas };
+    return { item, button, canvas };
   });
 
   function drawThumbs(source) {
@@ -196,14 +200,14 @@
     let i = 0;
     (function next() {                                                                    // one at a time, so that nothing has to wait for them
       if (turn !== thumbs || i >= buttons.length) return;
-      const { look, canvas } = buttons[i++], coarse = { ...look.values, size: Math.min(100, look.values.size * 2.2) };       // (larger dots, to be seen at this size)
+      const { item, canvas } = buttons[i++], coarse = { ...item.start, size: Math.min(100, item.start.size * 2.2) };       // (larger dots, to be seen at this size)
       for (const step of draw(canvas, square, { w: THUMB, h: THUMB }, 1, coarse)) void step;
       requestAnimationFrame(next);
     })();
   }
 
   const tool = window.BatchTool({
-    settings: () => comparing ? { ...PLAIN } : { ...values },
+    settings: () => comparing ? { ...PLAIN } : { ...recipe.values },
     draw,
     size: p => `${p.w} × ${p.h} pixels`,
     shares: 'the same filter',
@@ -218,14 +222,50 @@
   });
 
   // ---------- the controls ----------
-  const sliders = [...document.querySelectorAll('[data-setting]')], effect = $('effect'), inks = ['dark', 'light'].map(name => ({ name, input: $(`ink-${name}`) }));
+  const effect = $('effect'), inks = ['dark', 'light'].map(name => ({ name, input: $(`ink-${name}`) }));
+  const sliders = [...document.querySelectorAll('[data-setting]')].map(input => {
+    const row = input.parentElement, label = row.querySelector('span');
+    return { name: input.dataset.setting, input, row, label, usual: label.textContent, output: row.querySelector('output') };
+  });
+
+  // Puts the controls in a part of the page, in the order given. The two colours sit side by side, where the first of them comes.
+  function place(box, controls) {
+    for (const control of controls) {
+      const [name, label] = control.split(':');
+      if (name === 'dark' || name === 'light') {
+        $(`ink-${name}`).closest('#inks > div').hidden = false;
+        $('inks').hidden = false;
+        box.append($('inks'));                                                            // ('light' always follows 'dark')
+      } else {
+        const slider = sliders.find(s => s.name === name);
+        slider.label.textContent = label || slider.usual;
+        slider.row.hidden = false;
+        box.append(slider.row);
+      }
+    }
+  }
+
+  // Shows the controls of the chosen recipe, or all of them, with those of the chosen effect.
+  function arrange() {
+    const own = recipe === OWN, { effect: kind } = recipe.values;
+    for (const { row } of sliders) row.hidden = true;
+    for (const { input } of inks) input.closest('#inks > div').hidden = true;
+    $('inks').hidden = true;
+    $('settings-label').textContent = own ? 'Adjust' : recipe.name;
+    $('customise').hidden = own;
+    $('reset').textContent = own ? 'Reset everything' : 'Reset';
+    $('effect-group').hidden = !own;
+    place($('settings'), own ? ADJUST : recipe.controls);
+    if (own) place($('effect-settings'), [...(SIZED[kind] ? [`size:${SIZED[kind]}`] : []), ...(INKS.includes(kind) ? ['dark', 'light'] : [])]);
+    $('swap-inks').hidden = inks.some(({ input }) => input.closest('#inks > div').hidden);
+    for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
+  }
 
   function update() {
-    for (const { look, button } of buttons) button.setAttribute('aria-pressed', String(Object.keys(PLAIN).every(k => look.values[k] === values[k])));
-    for (const input of sliders) { input.value = values[input.dataset.setting]; input.nextElementSibling.textContent = values[input.dataset.setting]; }
+    const { values } = recipe;
+    for (const { name, input, output } of sliders) { const value = name === 'darkness' ? 0 - values.brightness : values[name]; input.value = value; output.textContent = value; }
     effect.value = values.effect;
-    $('size-row').hidden = !SIZED.includes(values.effect);
-    $('inks').hidden = !INKS.includes(values.effect);
+    $('reset').disabled = Object.keys(PLAIN).every(k => values[k] === recipe.start[k]);
     for (const { name, input } of inks) if (document.activeElement !== input && input.value !== values[name]) {
       input.value = values[name];
       if (input.parentElement.classList.contains('clr-field')) input.parentElement.style.color = values[name];          // the colour patch beside it
@@ -233,14 +273,22 @@
     tool.update();
   }
 
-  for (const input of sliders) input.addEventListener('input', () => { values[input.dataset.setting] = input.valueAsNumber; update(); });
-  effect.addEventListener('change', () => { values.effect = effect.value; update(); });
-  $('swap-inks').addEventListener('click', () => { [values.dark, values.light] = [values.light, values.dark]; update(); });
+  // Each recipe keeps the changes made to it, so that one can try another and come back.
+  function choose(item) { recipe = item; arrange(); update(); }
+
+  for (const { name, input } of sliders) input.addEventListener('input', () => {
+    if (name === 'darkness') recipe.values.brightness = 0 - input.valueAsNumber; else recipe.values[name] = input.valueAsNumber;
+    update();
+  });
+  effect.addEventListener('change', () => { recipe.values.effect = effect.value; arrange(); update(); });
+  $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
+  $('reset').addEventListener('click', () => { recipe.values = { ...recipe.start }; arrange(); update(); });
+  $('customise').addEventListener('click', () => { OWN.values = { ...recipe.values }; choose(OWN); $('settings-label').focus(); });
   window.Coloris({ el: '.ink', alpha: false, format: 'hex', closeButton: true, themeMode: 'light', swatches: ['#ffffff', '#f1eadb', '#1c1a17', '#b3241c', '#e5bd5b', '#1f2a5c', '#14655a', '#e0559a'] });
   for (const { name, input } of inks) {
-    const set = () => { if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(input.value.trim())) { values[name] = input.value.trim().toLowerCase(); update(); } };
+    const set = () => { if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(input.value.trim())) { recipe.values[name] = input.value.trim().toLowerCase(); update(); } };
     input.addEventListener('input', set);
-    input.addEventListener('change', () => { set(); input.value = values[name]; });
+    input.addEventListener('change', () => { set(); input.value = recipe.values[name]; });
   }
 
   const compare = $('compare'), hold = on => { if (comparing !== on) { comparing = on; compare.setAttribute('aria-pressed', String(on)); tool.update(); } };
@@ -252,5 +300,5 @@
   compare.addEventListener('contextmenu', e => e.preventDefault());                       // a long press on a phone
 
   drawThumbs(sampleScene());
-  update();
+  choose(OWN);
 })();
