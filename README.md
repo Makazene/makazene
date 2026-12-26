@@ -33,13 +33,7 @@ Eighteen templates, almost all with a preview and folding instructions:
 
 ## Running it locally
 
-The site is plain HTML, CSS and JavaScript, with nothing to install or build. From this folder, run:
-
-```bash
-python3 -m http.server 8000
-```
-
-Then open <http://localhost:8000>.
+Download the files (**Code → Download ZIP** on GitHub), unzip them and open `index.html` in a browser. There is nothing to install or build, and no local server is needed.
 
 ## Making changes
 
