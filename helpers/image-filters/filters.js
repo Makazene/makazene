@@ -6,9 +6,10 @@
    pixels) is a share of the picture's shorter side, so the small preview and the full-size file look the same. */
 (function () {
   'use strict';
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, dark: '#1c1a17', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, seed: 1, dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // Name, starting values, controls in the order shown. A control may have its own label here: 'size:Dot size'.
-  // 'darkness' is brightness the other way round; 'dark' and 'light' are the colours of the ink and the paper.
+  // 'darkness' is brightness the other way round; 'dark', 'second' and 'light' are the colours of the ink, the second ink and the paper;
+  // 'seed' is the button that makes new random marks.
   const RECIPES = [
     ['Make your own', {}, []],                                                            // (has all the controls: see arrange)
     ['Black & white', { colour: 0, contrast: 8 }, ['brightness', 'contrast', 'grain']],
@@ -18,14 +19,25 @@
     ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
     ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }, ['size:Dot size', 'colour', 'brightness']],
     ['Riso', { effect: 'dots', contrast: 25, grain: 30, size: 20, dark: '#d8352a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'grain']],
-    ['Photocopy', { effect: 'copy', contrast: 20 }, ['darkness', 'contrast', 'dark', 'light']],
-    ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
     ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }, ['dark', 'light', 'brightness', 'contrast']],
-    ['Pixels', { effect: 'pixels', contrast: 15 }, ['size:Pixel size', 'brightness', 'contrast', 'dark', 'light']]
+    ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
+    ['Pixels', { effect: 'pixels', contrast: 15 }, ['size:Pixel size', 'brightness', 'contrast', 'dark', 'light']],
+    ['Photocopy', { effect: 'copy', contrast: 20 }, ['darkness', 'contrast', 'dark', 'light']],
+    ['Worn riso', { effect: 'rough', contrast: 25, size: 20, dark: '#14655a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'wear', 'seed']],
+    ['Misprint', { effect: 'misprint', contrast: 20, brightness: 8, colour: 130, size: 15, dark: '#1d5fa8', light: '#f7f1e3' }, ['dark', 'second', 'light', 'slip:Misalignment', 'size:Dot size', 'wear:Patchy ink', 'seed']],
+    ['Worn ink', { effect: 'worn', contrast: 15, colour: 85, light: '#efe8d8' }, ['wear', 'size:Crack size', 'colour', 'light', 'seed']],
+    ['Carbon copy', { effect: 'carbon', contrast: 15, dark: '#37389a', light: '#f3efe2' }, ['dark', 'light', 'darkness', 'wear:Smudges', 'size:Softness', 'seed']],
+    ['Fax', { effect: 'fax', contrast: 20, brightness: 8, size: 20, dark: '#2b2a33', light: '#e9e6dc' }, ['wear:Bad line', 'size:Coarseness', 'darkness', 'contrast', 'seed']],
+    ['Saved too often', { effect: 'jpeg', contrast: 20, colour: 140, size: 40, wear: 70 }, ['wear:Times saved', 'size:Block size', 'colour', 'contrast']],
+    ['Bad tape', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
-  const INKS = ['duotone', 'dots', 'copy', 'solid', 'steps', 'pixels'];                   // the effects printed with the two inks
-  const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size' };      // what the size means to an effect; the others have none
+  const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
+    misprint: ['dark', 'second', 'light'], worn: ['light'] };                             // the colours that each effect is printed with
+  const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
+    rough: 'Dot size', misprint: 'Dot size', worn: 'Crack size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size' };      // what the size means to an effect; the others have none
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', worn: 'Wear', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors' };
+  const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding' };                   // the same for the wear and the slip
 
   const $ = id => document.getElementById(id);
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -89,20 +101,224 @@
     return (grid[y * gw + x] * (1 - fx) + grid[y * gw + x2] * fx) * (1 - fy) + (grid[y2 * gw + x] * (1 - fx) + grid[y2 * gw + x2] * fx) * fy;
   }
 
-  function* paint(ctx, source, w, h, s) {
+  // ---------- worn-out prints and bad copies ----------
+  // Always the same random numbers for the same seed, so that the preview and the file have the same marks.
+  function randomiser(seed) {
+    let a = seed | 0;
+    return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  // Each picture has marks of its own: its file is part of the seed.
+  function seedOf(p, s) {
+    let n = s.seed * 7919;
+    for (const c of p.file ? p.file.name + p.file.size : '') n = Math.imul(n ^ c.charCodeAt(0), 16777619);
+    return n;
+  }
+  const unit = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const rise = (v, from, to) => { v = unit((v - from) / (to - from)); return v * v * (3 - 2 * v); };                     // 0 below `from`, 1 above `to`
+
+  function adjusted(small, adjust, w, h) {                                                // the adjusted colours of a small copy: [red, green, blue]
+    const out = [0, 0, 0], n = small.w * small.h, planes = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+    for (let i = 0; i < n; i++) {
+      for (let c = 0; c < 3; c++) out[c] = small.data[4 * i + c];
+      adjust(out, (i % small.w + .5) / small.w * w, (Math.floor(i / small.w) + .5) / small.h * h);
+      for (let c = 0; c < 3; c++) planes[c][i] = out[c];
+    }
+    return planes;
+  }
+
+  function toCanvas(small, value) {                                                       // value(i, channel): the colours of the small copy, 0 to 255
+    const ctx = small.canvas.getContext('2d'), image = ctx.createImageData(small.w, small.h), d = image.data;
+    for (let i = 0; i < small.w * small.h; i++) { for (let c = 0; c < 3; c++) d[4 * i + c] = value(i, c); d[4 * i + 3] = 255; }
+    ctx.putImageData(image, 0, 0);
+    return small.canvas;
+  }
+
+  // Loses detail as JPEG does: the plane is cut in blocks of 8 × 8 and each is rounded to a few waves.
+  const DCT = Float32Array.from({ length: 64 }, (_, i) => (i < 8 ? Math.SQRT1_2 : 1) / 2 * Math.cos((2 * (i & 7) + 1) * (i >> 3) * Math.PI / 16));
+  function squash(plane, w, h, coarse, ox, oy) {
+    const a = new Float32Array(64), b = new Float32Array(64);
+    for (let top = -oy; top < h; top += 8) for (let left = -ox; left < w; left += 8) {
+      for (let i = 0; i < 64; i++) a[i] = plane[Math.min(h - 1, Math.max(0, top + (i >> 3))) * w + Math.min(w - 1, Math.max(0, left + (i & 7)))];
+      for (let y = 0; y < 8; y++) for (let u = 0; u < 8; u++) { let t = 0; for (let x = 0; x < 8; x++) t += a[y * 8 + x] * DCT[u * 8 + x]; b[y * 8 + u] = t; }
+      for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) { let t = 0; for (let y = 0; y < 8; y++) t += b[y * 8 + u] * DCT[v * 8 + y]; const q = (4 + 3 * (u + v)) * coarse; a[v * 8 + u] = Math.round(t / q) * q; }
+      for (let v = 0; v < 8; v++) for (let x = 0; x < 8; x++) { let t = 0; for (let u = 0; u < 8; u++) t += a[v * 8 + u] * DCT[u * 8 + x]; b[v * 8 + x] = t; }
+      for (let y = Math.max(0, -top); y < 8 && top + y < h; y++) for (let x = Math.max(0, -left); x < 8 && left + x < w; x++) { let t = 0; for (let v = 0; v < 8; v++) t += b[v * 8 + x] * DCT[v * 8 + y]; plane[(top + y) * w + left + x] = t; }
+    }
+  }
+
+  // Each of these gets the job (see paint) and returns either a function that changes the pixel in `out`, or a small canvas to be enlarged.
+  const WORN = {
+    // Riso: uneven ink, pale lines across, the tracks of a roller, dust and specks.
+    rough({ s, h, short, adjust, dots, dark, light, random }) {
+      const wear = s.wear / 100, ox = random() * 256, oy = random() * 256, lines = new Float32Array(701), track = [random(), random()].map(v => v * .9 + .05);
+      for (let n = Math.round(wear * 16); n > 0; n--) { const at = Math.floor(random() * 700), deep = .3 + random() * .7; for (let i = 0; i < 1 + random() * 4; i++) lines[Math.min(700, at + i)] = deep; }
+      return (out, x, y) => {
+        adjust(out, x, y);
+        const u = x / short, v = y / short, l = .299 * out[0] + .587 * out[1] + .114 * out[2];
+        let k = dots(l / 255, x, y);
+        const patch = grainAt(u * 5 + ox, v * 5 + oy) + .5 * grainAt(u * 16 + oy, v * 11 + ox), fine = grainAt(u * 330 + ox, v * 330 + oy);
+        const at = y / h * 700, line = lines[at | 0] * (.5 + grainAt(u * 9 + ox, v * 90));
+        let bare = wear * (rise(patch, 0, 1.3) * .75 + Math.max(0, line)) + wear * .55 * rise(fine + patch * .4, .25, .9);
+        for (const t of track) { const d = Math.abs(u - t); if (d < .016) bare += wear * .8 * rise(grainAt(u * 60, v * 45 + t * 99), .1, .5) * (1 - d / .016); }
+        k *= 1 - unit(bare);
+        const dust = grainAt(u * 85 + oy, v * 85 + ox);
+        if (dust > 1.12 - wear * .2) k = 0; else if (dust < -1.2 + wear * .15) k = Math.max(k, .85);
+        for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * k;
+      };
+    },
+
+    // Two inks, each printed from its own plate; the second plate has slipped and turned a little.
+    misprint({ s, source, w, h, short, cell, screen, ink, adjust, dark, second, light, random }) {
+      const small = reduced(source, w, h, 3 * short / cell), planes = adjusted(small, adjust, w, h), n = small.w * small.h, wear = s.wear / 100;
+      const one = new Float32Array(n), two = new Float32Array(n), [r, g, b] = planes;
+      for (let i = 0; i < n; i++) { one[i] = (.65 * r[i] + .3 * g[i] + .05 * b[i]) / 255; two[i] = (.1 * r[i] + .4 * g[i] + .5 * b[i]) / 255; }
+      const way = random() * 2 * Math.PI, far = s.slip / 100 * .06 * short, turn = (random() - .5) * s.slip / 100 * .05, dx = Math.cos(way) * far, dy = Math.sin(way) * far;
+      const ox = random() * 256, oy = random() * 256, [a1, b1] = screen(15), [a2, b2] = screen(75);
+      const plate = (grid, x, y, ax, ay, off) => {
+        if (x < 0 || y < 0 || x >= w || y >= h) return 0;                                 // outside the plate: only paper
+        const patch = grainAt(x / short * 6 + ox + off, y / short * 6 + oy) + .5 * grainAt(x / short * 40 + oy, y / short * 40 + ox + off);
+        const fine = grainAt(x / short * 300 + off, y / short * 300);
+        return ink(between(grid, small.w, small.h, x / w * small.w - .5, y / h * small.h - .5), screenAt(x, y, ax, ay)) * (1 - wear * (.85 * rise(patch, .1, 1) + .3 * rise(fine, 0, .8)));
+      };
+      return (out, x, y) => {
+        const cx = x - w / 2, cy = y - h / 2, k1 = plate(one, x, y, a1, b1, 0), k2 = plate(two, x - cy * turn - dx, y + cx * turn - dy, a2, b2, 50);
+        for (let c = 0; c < 3; c++) out[c] = light[c] * (1 - k1 * (1 - dark[c] / 255)) * (1 - k2 * (1 - second[c] / 255));
+      };
+    },
+
+    // The ink has cracked and come off in flakes, and the paper shows.
+    worn({ s, short, size, adjust, light, random }) {
+      const wear = s.wear / 100, cell = short * (.018 + .09 * size), ox = random() * 256, oy = random() * 256, px = Float32Array.from({ length: 2 * 4096 }, random);
+      return (out, x, y) => {
+        adjust(out, x, y);
+        const u = x / cell, v = y / cell, a = u + .35 * grainAt(u * 1.7 + ox, v * 1.7 + oy) + .12 * grainAt(u * 6 + ox, v * 6), b = v + .35 * grainAt(u * 1.7 + oy, v * 1.7 + ox) + .12 * grainAt(u * 6, v * 6 + oy);
+        const cx = Math.floor(a), cy = Math.floor(b);
+        let first = 9, next = 9;                                                          // the distances to the two nearest points: a crack runs halfway between them
+        for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+          const n = 2 * ((j & 63) * 64 + (i & 63)), ex = i + px[n] - a, ey = j + px[n + 1] - b, d = ex * ex + ey * ey;
+          if (d < first) { next = first; first = d; } else if (d < next) next = d;
+        }
+        const large = grainAt(x / short * 4 + ox, y / short * 4 + oy), edge = Math.sqrt(next) - Math.sqrt(first), wide = wear * (.03 + .2 * large);
+        const flake = grainAt(u * .9 + oy, v * .9 + ox) + .55 * grainAt(u * 2.7 + ox, v * 2.7 + oy) + .35 * grainAt(u * 9 + oy, v * 9) + .5 * large, limit = 1.6 - 1.75 * wear;
+        const bare = wear ? Math.max(wide > .005 ? 1 - rise(edge, wide * .7, wide + .02) : 0, rise(flake + .5 * (1 - rise(edge, 0, .3)) - .2, limit, limit + .06), wear * .35 * rise(grainAt(x / short * 260, y / short * 260 + ox), .2, .9)) : 0;
+        for (let c = 0; c < 3; c++) out[c] += (light[c] - out[c]) * bare;
+      };
+    },
+
+    // Soft and a little doubled, with smudges, a film of colour all over and a few creases.
+    carbon({ s, source, w, h, short, size, adjust, dark, light, random }) {
+      const small = reduced(source, w, h, 520 - 400 * Math.sqrt(size)), grid = tones(small, adjust, w, h), wear = s.wear / 100, ox = random() * 256, oy = random() * 256;
+      const creases = Array.from({ length: Math.round(wear * 4) }, () => { const a = random() * Math.PI; return [Math.cos(a), Math.sin(a), Math.cos(a) * random() * w + Math.sin(a) * random() * h]; });
+      const at = (x, y) => 1 - between(grid, small.w, small.h, x / w * small.w - .5, y / h * small.h - .5) / 255, shift = short * (.004 + .012 * wear);
+      return (out, x, y) => {
+        const u = x / short, v = y / short, press = grainAt(u * 4 + ox, v * 4 + oy), fibre = grainAt(u * 240 + ox, v * 240 + oy) + .6 * grainAt(u * 60, v * 380);
+        const smear = rise(grainAt(u * 5 + v * 2 + oy, v * 26 - u * 9 + ox) + .5 * press, .15, 1.3);
+        let k = Math.max(at(x, y), (.25 + .35 * wear) * at(x - shift, y - shift * .6));
+        k = Math.pow(k, 1.25) * (.88 + .14 * press) * (1 - .22 * Math.max(0, fibre)) + wear * (.07 + .34 * smear) + .03 * fibre;
+        for (const [cx, cy, c] of creases) { const d = Math.abs(x * cx + y * cy - c + short * .006 * grainAt(u * 12, v * 12)) / short; if (d < .004) k += .35 * (1 - d / .004) * (.6 + press); }
+        k = .92 * unit(k);
+        for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * k;
+      };
+    },
+
+    // Black or white dots, twice as tall as they are wide; rows that are lost, repeated or out of place; paper that has faded.
+    fax({ s, source, w, h, short, size, adjust, dark, light, random }) {
+      const small = reduced(source, w, h, 1 / (.0028 + .012 * size)), tone = tones(small, adjust, w, h), gw = small.w, gh = Math.ceil(small.h / 2), grid = new Float32Array(gw * gh), wear = s.wear / 100;
+      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) grid[y * gw + x] = ((tone[2 * y * gw + x] + tone[Math.min(small.h - 1, 2 * y + 1) * gw + x]) / 2 - 128) * 1.25 + 128;
+      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+        const i = y * gw + x, on = grid[i] > 127, error = grid[i] - (on ? 255 : 0);
+        grid[i] = on ? 0 : 1;
+        if (x + 1 < gw) grid[i + 1] += error * .44;
+        if (y + 1 < gh) { if (x) grid[i + gw - 1] += error * .18; grid[i + gw] += error * .3; }
+      }
+      for (let y = 1; y < gh; y++) {
+        if (random() > wear * .11) continue;
+        const kind = random(), rows = 1 + Math.floor(random() * random() * 7), slide = Math.round((random() - .5) * gw * .5), from = Math.floor(random() * gw * .6), before = grid.slice((y - 1) * gw, y * gw);
+        for (let j = y; j < Math.min(gh, y + rows); j++) {
+          const row = grid.slice(j * gw, (j + 1) * gw);
+          for (let x = 0; x < gw; x++) if (kind < .35) grid[j * gw + x] = before[x]; else if (kind < .65) grid[j * gw + x] = row[(x + slide + gw) % gw]; else if (kind < .85) { if (x > from) grid[j * gw + x] = 0; } else if (x > from && x < from + gw * .4) grid[j * gw + x] = random() < .6 ? 1 : 0;
+        }
+        y += rows;
+      }
+      for (let n = Math.floor(wear * 3 + random() * .9); n > 0 && wear; n--) { const x = Math.floor(random() * gw); for (let y = 0; y < gh; y++) if (random() < .85) grid[y * gw + x] = 1; }     // dirt on the glass
+      const ox = random() * 256, oy = random() * 256;
+      return (out, x, y) => {
+        const u = x / short, v = y / short, faded = wear * .75 * rise(grainAt(u * 1.5 + ox, v * 4 + oy) + .3 * grainAt(u * 2, v * 45 + oy), -.1, 1);
+        const k = grid[Math.min(gh - 1, Math.floor(y / h * gh)) * gw + Math.min(gw - 1, Math.floor(x / w * gw))] * (1 - faded) + .05 * wear * (1 + grainAt(u * 3 + oy, v * 3 + ox));
+        for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * unit(k);
+      };
+    },
+
+    // Saved as a JPEG again and again, each time cut in blocks at a slightly different place.
+    jpeg({ s, source, w, h, size, adjust }) {
+      const small = reduced(source, w, h, Math.min(640, 8 / (.01 + .05 * size))), [r, g, b] = adjusted(small, adjust, w, h), { w: gw, h: gh } = small, n = gw * gh;
+      const hw = Math.ceil(gw / 2), hh = Math.ceil(gh / 2), y = new Float32Array(n), cb = new Float32Array(hw * hh), cr = new Float32Array(hw * hh), coarse = .4 + 16 * (s.wear / 100) ** 1.6;
+      for (let i = 0; i < n; i++) y[i] = .299 * r[i] + .587 * g[i] + .114 * b[i] - 128;
+      for (let j = 0; j < hh; j++) for (let i = 0; i < hw; i++) { const at = Math.min(gh - 1, 2 * j) * gw + Math.min(gw - 1, 2 * i); cb[j * hw + i] = b[at] - y[at] - 128; cr[j * hw + i] = r[at] - y[at] - 128; }
+      for (const [ox, oy] of [[3, 5], [0, 0]]) { squash(y, gw, gh, coarse, ox, oy); squash(cb, hw, hh, coarse * 2.2, ox, oy); squash(cr, hw, hh, coarse * 2.2, ox, oy); }
+      return toCanvas(small, (i, c) => {
+        const x = i % gw, half = (Math.floor(i / gw) >> 1) * hw + (x >> 1), l = y[i] + 128;
+        return c === 0 ? l + cr[half] : c === 2 ? l + cb[half] : l - .509 * cr[half] - .194 * cb[half];
+      });
+    },
+
+    // Video tape: smeared colour, trembling lines, bands where the picture tears, and white flecks.
+    tape({ s, source, w, h, adjust, random }) {
+      const small = reduced(source, w, h, 380), [r, g, b] = adjusted(small, adjust, w, h), { w: gw, h: gh } = small, wear = s.wear / 100, slip = s.slip / 100, n = gw * gh;
+      const luma = new Float32Array(n), red = new Float32Array(n), blue = new Float32Array(n), snow = new Float32Array(n), reach = Math.round(gw * (.004 + .07 * slip)), late = Math.round(gw * .035 * slip);
+      for (let i = 0; i < n; i++) { luma[i] = .299 * r[i] + .587 * g[i] + .114 * b[i]; r[i] -= luma[i]; b[i] -= luma[i]; }
+      const bands = Array.from({ length: wear ? 1 + Math.round(wear * 3) : 0 }, () => ({ at: random() * gh, half: gh * (.012 + .05 * random() * wear), pull: (random() - .4) * gw * .3 * wear }));
+      let sway = 0;
+      for (let y = 0; y < gh; y++) {
+        const row = y * gw, end = gh - 1 - y;
+        sway = sway * .9 + (random() - .5) * wear * gw * .004;
+        let move = sway + (random() - .5) * wear * gw * .005, noisy = 0;
+        for (const { at, half, pull } of bands) { const d = Math.abs(y - at) / half; if (d < 1) { move += pull * (1 - d) ** 2; noisy = Math.max(noisy, 1 - d); } }
+        if (end < gh * .022 * wear) { move += gw * .12 * (1 - end / (gh * .022)); noisy = Math.max(noisy, .7); }          // the torn edge at the bottom
+        const from = x => row + Math.min(gw - 1, Math.max(0, Math.round(x - move)));
+        const line = new Float32Array(gw);
+        for (let x = 0; x < gw; x++) line[x] = .25 * luma[from(x - 1)] + .5 * luma[from(x)] + .25 * luma[from(x + 1)] + .35 * (luma[from(x)] - luma[from(x - 3)]);
+        let sumR = 0, sumB = 0;
+        for (let x = -reach; x <= reach; x++) { sumR += r[from(x - late)]; sumB += b[from(x - late)]; }
+        for (let x = 0; x < gw; x++) {
+          red[row + x] = sumR / (2 * reach + 1); blue[row + x] = sumB / (2 * reach + 1);
+          sumR += r[from(x + reach + 1 - late)] - r[from(x - reach - late)]; sumB += b[from(x + reach + 1 - late)] - b[from(x - reach - late)];
+        }
+        luma.set(line, row);
+        for (let x = 0; x < gw; x++) snow[row + x] = (random() - .5) * (8 + 26 * wear);
+        for (let k = Math.floor(noisy * wear * 9 * random() + (random() < wear * .05 ? 1 : 0)); k > 0; k--) {
+          const start = Math.floor(random() * gw), length = gw * (.01 + .1 * random() * random()), bright = 90 + 150 * random();
+          for (let x = 0; x < length && start + x < gw; x++) snow[row + start + x] += bright * (1 - x / length);
+        }
+      }
+      return toCanvas(small, (i, c) => {
+        const l = (luma[i] * .9 + 16 + snow[i]) * (Math.floor(i / gw) & 1 ? .86 : 1.04), cr = red[i] * 1.1, cb = blue[i] * 1.1;
+        return c === 0 ? l + cr : c === 2 ? l + cb : l - .509 * cr - .194 * cb;
+      });
+    }
+  };
+
+  function* paint(ctx, source, w, h, s, seed) {
     const short = Math.min(w, h), size = s.size / 100, { effect } = s, adjust = adjuster(s, w, h), dark = rgb(s.dark), light = rgb(s.light);
     ctx.imageSmoothingQuality = 'high';
-    if (effect === 'dots' || effect === 'comic' || effect === 'solid') {                  // without the finest detail, which would break up the dots and shapes
+    if (['dots', 'comic', 'solid', 'rough'].includes(effect)) {                  // without the finest detail, which would break up the dots and shapes
       const soft = reduced(source, w, h, effect === 'solid' ? 700 - 600 * Math.sqrt(size) : 4 / (.006 + .03 * size));
       ctx.drawImage(source, 0, 0, w, h);                                                  // (keeps the see-through parts)
       ctx.globalCompositeOperation = 'source-atop'; ctx.drawImage(soft.canvas, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
     } else ctx.drawImage(source, 0, 0, w, h);
-    if (Object.keys(PLAIN).every(k => k === 'size' || k === 'dark' || k === 'light' || s[k] === PLAIN[k])) return;      // nothing to do
+    if (effect === 'none' && ADJUST.every(k => s[k] === PLAIN[k])) return;                // nothing to do
 
     const cell = Math.max(2, short * (.006 + .03 * size)), sharp = cell / 2.2;            // sharp: how quickly ink turns to paper at the edge of a dot
     const angle = degrees => [Math.cos(degrees * Math.PI / 180) / cell, Math.sin(degrees * Math.PI / 180) / cell];
     const [ax, ay] = angle(45), [cx, cy] = angle(15), [mx, my] = angle(75), [yx, yy] = angle(0);
     const ink = (tone, threshold) => { const v = .5 + (threshold - tone) * sharp; return v < 0 ? 0 : v > 1 ? 1 : v; };
+
+    const special = WORN[effect] && WORN[effect]({ s, source, w, h, short, size, cell, adjust, ink, screen: angle, dots: (tone, x, y) => ink(tone, screenAt(x, y, ax, ay)),
+      dark, second: rgb(s.second), light, random: randomiser(seed) });
+    if (special instanceof HTMLCanvasElement) {
+      ctx.globalCompositeOperation = 'source-atop'; ctx.drawImage(special, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
+      return;
+    }
 
     let around = null, pixels = null;
     if (effect === 'copy') {                                                              // the lightness of the surroundings: a copier darkens edges and washes out large dark areas
@@ -127,6 +343,7 @@
         for (let x = 0; x < w; x++, i += 4) {
           if (!d[i + 3]) continue;
           out[0] = d[i]; out[1] = d[i + 1]; out[2] = d[i + 2];
+          if (special) { special(out, x, y); d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; continue; }
           let k;                                                                          // how much of the dark ink: 0 paper, 1 ink
           if (effect === 'pixels') k = pixels.grid[Math.min(pixels.h - 1, Math.floor(y / h * pixels.h)) * pixels.w + Math.min(pixels.w - 1, Math.floor(x / w * pixels.w))];
           else {
@@ -164,7 +381,7 @@
     canvas.width = Math.max(1, Math.round(p.w * scale)); canvas.height = Math.max(1, Math.round(p.h * scale));
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('No canvas');
-    yield* paint(ctx, source, canvas.width, canvas.height, settings);
+    yield* paint(ctx, source, canvas.width, canvas.height, settings, seedOf(p, settings));
   }
 
   // ---------- the recipes, each shown on a small piece of the first picture ----------
@@ -222,20 +439,23 @@
   });
 
   // ---------- the controls ----------
-  const effect = $('effect'), inks = ['dark', 'light'].map(name => ({ name, input: $(`ink-${name}`) }));
+  const effect = $('effect'), inks = ['dark', 'second', 'light'].map(name => ({ name, input: $(`ink-${name}`) }));
   const sliders = [...document.querySelectorAll('[data-setting]')].map(input => {
     const row = input.parentElement, label = row.querySelector('span');
     return { name: input.dataset.setting, input, row, label, usual: label.textContent, output: row.querySelector('output') };
   });
 
-  // Puts the controls in a part of the page, in the order given. The two colours sit side by side, where the first of them comes.
+  // Puts the controls in a part of the page, in the order given. The colours sit side by side, where the first of them comes.
   function place(box, controls) {
     for (const control of controls) {
       const [name, label] = control.split(':');
-      if (name === 'dark' || name === 'light') {
+      if (name === 'seed') {
+        $('shuffle').hidden = false;
+        box.append($('shuffle'));
+      } else if (inks.some(i => i.name === name)) {
         $(`ink-${name}`).closest('#inks > div').hidden = false;
         $('inks').hidden = false;
-        box.append($('inks'));                                                            // ('light' always follows 'dark')
+        box.append($('inks'));                                                            // (they always follow each other)
       } else {
         const slider = sliders.find(s => s.name === name);
         slider.label.textContent = label || slider.usual;
@@ -250,13 +470,14 @@
     const own = recipe === OWN, { effect: kind } = recipe.values;
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
-    $('inks').hidden = true;
+    $('inks').hidden = $('shuffle').hidden = true;
     $('customise').hidden = own;
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
-    if (own) place($('effect-settings'), [...(SIZED[kind] ? [`size:${SIZED[kind]}`] : []), ...(INKS.includes(kind) ? ['dark', 'light'] : [])]);
-    $('swap-inks').hidden = inks.some(({ input }) => input.closest('#inks > div').hidden);
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
+      ...(INKS[kind] || []), ...(WORN_BY[kind] && kind !== 'jpeg' ? ['seed'] : [])]);
+    $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
   }
 
@@ -281,6 +502,7 @@
   });
   effect.addEventListener('change', () => { recipe.values.effect = effect.value; arrange(); update(); });
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
+  $('shuffle').addEventListener('click', () => { recipe.values.seed++; update(); });
   $('reset').addEventListener('click', () => { recipe.values = { ...recipe.start }; arrange(); update(); });
   $('customise').addEventListener('click', () => { OWN.values = { ...recipe.values }; choose(OWN); $('settings-label').focus(); });
   window.Coloris({ el: '.ink', alpha: false, format: 'hex', closeButton: true, themeMode: 'light', swatches: ['#ffffff', '#f1eadb', '#1c1a17', '#b3241c', '#e5bd5b', '#1f2a5c', '#14655a', '#e0559a'] });
