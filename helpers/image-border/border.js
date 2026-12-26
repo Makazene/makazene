@@ -1,20 +1,22 @@
 /* Image border: adds an equal border around a picture. The border goes outside the picture, so nothing is cropped. */
 (function () {
   'use strict';
-  // The width of the border, as a share of the picture's shorter side, so that it looks the same whatever the resolution.
-  const WIDTHS = { narrow: .025, normal: .05, fat: .1 };
+  // The width of the border is a percentage of the picture's shorter side, so that it looks the same whatever the resolution.
+  // The buttons (data-width in the page) are starting points; the slider and the number box set any other width.
+  const MIN = .1, MAX = 100;
   const PREVIEW = 1600;                                    // the longest side of the preview, in pixels
   const FORMATS = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' };      // any other kind is saved as PNG
 
   const $ = id => document.getElementById(id);
   const dropzone = $('dropzone'), preview = $('preview'), label = $('dropzone-label'), fileInput = $('file-input');
   const colourInput = $('border-colour'), download = $('download'), note = $('size-note');
+  const slider = $('width-slider'), number = $('width-number');
   const widthButtons = [...document.querySelectorAll('.set-width')];
 
   let picture = null;                                      // { image, w, h, name, type }
-  let width = 'normal', colour = '#ffffff', latest = 0;
+  let width = 5, colour = '#ffffff', latest = 0;
 
-  const borderOf = p => Math.max(1, Math.round(Math.min(p.w, p.h) * WIDTHS[width]));
+  const borderOf = p => Math.max(1, Math.round(Math.min(p.w, p.h) * width / 100));
 
   // Draws the picture and its border; scale 1 is the full size. Only the border is painted: see-through parts of a PNG stay see-through.
   function draw(canvas, scale) {
@@ -31,7 +33,9 @@
   }
 
   function update() {
-    for (const button of widthButtons) button.setAttribute('aria-pressed', String(button.dataset.width === width));
+    for (const button of widthButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.width) === width));
+    slider.value = width;                                  // (stops at its end for a larger width typed in the box)
+    if (document.activeElement !== number) number.value = width;
     download.disabled = !picture;
     if (!picture) return;
     draw(preview, Math.min(1, PREVIEW / Math.max(picture.w, picture.h)));
@@ -89,7 +93,15 @@
   document.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('dragover'); load(e.dataTransfer.files[0]); });
 
   // ---------- the border ----------
-  for (const button of widthButtons) button.addEventListener('click', () => { width = button.dataset.width; update(); });
+  const setWidth = value => {
+    const ok = value >= MIN && value <= MAX;               // (false for an empty box as well)
+    number.setAttribute('aria-invalid', String(!ok));
+    if (ok) { width = value; update(); }
+  };
+  for (const button of widthButtons) button.addEventListener('click', () => setWidth(Number(button.dataset.width)));
+  slider.addEventListener('input', () => setWidth(slider.valueAsNumber));
+  number.addEventListener('input', () => setWidth(number.valueAsNumber));
+  number.addEventListener('change', () => { number.value = width; number.setAttribute('aria-invalid', 'false'); });      // back to the last good width
   window.Coloris({ el: '#border-colour', alpha: false, format: 'hex', closeButton: true, themeMode: 'light', swatches: ['#ffffff', '#f4efe6', '#000000', '#b3241c', '#e5bd5b'] });
   const setColour = () => { if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(colourInput.value.trim())) { colour = colourInput.value.trim(); update(); } };
   colourInput.addEventListener('input', setColour);

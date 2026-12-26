@@ -180,6 +180,28 @@ body {
 .action-pill[aria-pressed="true"] { color: #fff; background: var(--accent-dark); border-color: var(--accent-dark); }
 .action-pill:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
 
+.width-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--accent-dark);
+}
+.width-custom input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent-dark); cursor: pointer; }
+.width-custom input[type="number"] {
+  width: 4.6em;
+  min-height: 34px;
+  padding: 5px 4px 5px 8px;
+  border: 1px solid rgba(92, 62, 41, 0.24);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.width-custom input[aria-invalid="true"] { border-color: #b3261e; }
+
 label.tool-label { display: block; }
 .clr-field { display: block; }
 .clr-field button { width: 44px; height: 100%; border-radius: 0 10px 10px 0; border: 0; }
@@ -208,5 +230,5 @@ label.tool-label { display: block; }
 
 /* No outline on focused elements, as on the other pages; a coloured edge shows the focus of the keyboard instead. */
 :focus, :focus-visible { outline: none !important; }
-.action-pill:focus-visible, #border-colour:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
+.action-pill:focus-visible, #border-colour:focus-visible, .width-custom input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
 #dropzone:focus-visible { box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
