@@ -265,6 +265,7 @@
   document.addEventListener('drop', e => { e.preventDefault(); panel.classList.remove('dragover'); load(e.dataTransfer.files, false); });
 
   zoomClose.addEventListener('click', shrink);
+  zoomLayer.addEventListener('click', e => { if (e.target === zoomLayer) shrink(); });      // a click beside the picture
   document.addEventListener('keydown', e => {              // Q (or Escape) closes the large picture, also while a colour or a width is being typed
     if (!zoomed || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('#makazene-error-modal')) return;
     const picker = document.getElementById('clr-picker');
