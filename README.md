@@ -57,7 +57,7 @@ The originals are:
 - `makers/css/preview.css`
 - In `makers/js/`: `preview.js`, `foldin-view.js`, `sixteen-view.js`, `thirtytwo-view.js`, `cube-view.js`, `carousel-model.js`, `doubling-view.js` and `spiral-view.js`
 
-After changing any of them, remake `viewer-sources.js` and publish it together with your change. Don't edit it by hand. The script that makes it, `tools/viewer_sources.py`, is not in this repository, so run it in the full copy of the project that has the `tools` folder.
+After changing any of them, remake `viewer-sources.js` and publish it together with your change. Don't edit it by hand. Claude does this, and updates the `?v=` version codes in the pages, when it publishes a change. The command is in [CLAUDE.md](CLAUDE.md) if you need to run it yourself.
 
 Zines that people have already downloaded never change.
 
