@@ -80,19 +80,20 @@
     ['Chemigram', { effect: 'chemical', contrast: 15, size: 30, wear: 50, slip: 40, dark: '#2c2622', light: '#e2cfb2' }, ['wear:Eaten away', 'size:Blot size', 'slip:Distortion', 'darkness', 'dark', 'light', 'seed']],
     ['Gum print', { effect: 'gum', contrast: 5, colour: 130, size: 30, wear: 50, slip: 35, light: '#f4eee0' }, ['wear:Rough edges', 'slip:Misalignment', 'size:Softness', 'colour', 'brightness', 'light:Paper', 'seed']],
     ['Lith print', { effect: 'lith', contrast: 10, size: 25, wear: 50, slip: 45, dark: '#141214', light: '#f4dfc2' }, ['wear:Grit', 'slip:Glow', 'darkness', 'size:Border', 'dark', 'light']],
-    ['Wet plate', { effect: 'plate', contrast: 10, size: 30, wear: 50, slip: 40 }, ['wear:Broken edges', 'slip:Streaks and dust', 'size:Blurred sides', 'darkness', 'contrast', 'seed']]
+    ['Wet plate', { effect: 'plate', contrast: 10, size: 30, wear: 50, slip: 40 }, ['wear:Broken edges', 'slip:Streaks and dust', 'size:Blurred sides', 'darkness', 'contrast', 'seed']],
+    ['Engraving', { effect: 'engraved', contrast: 15, brightness: 8, size: 14, wear: 60, slip: 50, angle: 20, dark: '#1d2a2b', light: '#f3ecda' }, ['size:Line spacing', 'slip:Waviness', 'wear:Cross-hatching', 'angle:Line angle', 'darkness', 'dark', 'light']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
-    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO,
+    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO,
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
   const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
-    lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides' };      // what the size means to an effect; the others have none
+    lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides', engraved: 'Line spacing' };      // what the size means to an effect; the others have none
   const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility',
-    lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges' };
+    lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching' };
   const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
-    lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
+    lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust', engraved: 'Waviness' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   const $ = id => document.getElementById(id);
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -622,6 +623,28 @@
       });
     },
 
+    // Engraving: curved lines, thicker where the picture is darker, with other lines across them in the shadows.
+    * engraved(job) {
+      const { s, w, h, short, size, dark, light, random } = job, { one, clouds } = cloudsOf(random), gap = 4 + 14 * size, hatch = s.wear / 100, wave = s.slip / 100, form = softened(job, 60), near = softened(job, 160), tone = softened(job, 420);
+      const bend = yield* field(job, 160, (x, y) => wave * (70 * clouds(x, y, 420, 1) + 75 * form(x, y)), 14);                  // the lines run over the shapes in the picture as if these were raised
+      const turn = s.angle * Math.PI / 180, sets = [turn, turn + .95, turn - .75].map(a => [Math.sin(a), Math.cos(a)]);
+      const line = ([sin, cos], x, y, here, right, below, shift, cover) => {               // how much of the pixel is ink, for a set of lines that cover this part of the paper
+        if (cover <= .02) return 0;
+        const at = (y * cos - x * sin + here) / gap + shift, off = Math.abs(at - Math.floor(at) - .5), steep = Math.hypot(right - here - sin, below - here + cos) / gap;
+        return unit((cover / 2 - off) / (steep * pixel) + .5);
+      };
+      const pixel = UNITS / Math.min(short, job.limit);
+      return yield* page(job, look => (out, x, y) => {
+        look(out, x, y);
+        const l = .25 * lightness(out) + .75 * tone(x, y), d = 1 - Math.pow(unit(l + .6 * (l - near(x, y))), .68),           // (the finest detail would only make the lines ragged)
+          here = bend(x, y), right = bend(x + 1, y), below = bend(x, y + 1), hand = 1 + .16 * one(x, y, 9, 9, 3);
+        const main = line(sets[0], x, y, here, right, below, 0, d < .05 ? 0 : (.05 + .78 * d) * hand * rise(d, .04, .12));
+        const second = line(sets[1], x, y, here, right, below, .3, hatch * 1.1 * rise(d, .42, .95) * .62 * hand), third = line(sets[2], x, y, here, right, below, .6, (hatch - .35) * 1.2 * rise(d, .66, 1) * .5 * hand);
+        const k = Math.max(main, second, third, rise(d, .9, .97));
+        for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * k;
+      });
+    },
+
     // Wet plate: glass coated by hand. It hardly sees red, is only sharp in the middle, and the coating is coming off at the edges.
     * plate(job) {
       const { s, w, h, short, size, random } = job, { one, clouds } = cloudsOf(random), wide = w / short * UNITS, high = h / short * UNITS, broken = s.wear / 50, dirty = s.slip / 100, blur = Math.sqrt(size / .3), soft = softened(job, 170 / (.3 + .7 * blur)), next = randomiser(random() * 1e9);
@@ -779,7 +802,7 @@
     const ink = (tone, threshold) => { const v = .5 + (threshold - tone) * sharp; return v < 0 ? 0 : v > 1 ? 1 : v; };
 
     const job = { s, source, w, h, short, size, cell, adjust, ink, screen: angle, dots: (tone, x, y) => ink(tone, screenAt(x, y, ax, ay)),
-      dark, second: rgb(s.second), light, random: randomiser(seed), seed, limit: s.draft ? 260 : PAGE };
+      dark, second: rgb(s.second), light, random: randomiser(seed), seed, limit: s.draft ? (effect === 'engraved' ? 520 : 260) : PAGE };
     let special = WORN[effect] && WORN[effect](job);
     if (special && special.next) special = yield* special;                                // (a long job, in steps)
     if (special instanceof HTMLCanvasElement) {
@@ -952,13 +975,13 @@
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
-    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(kind === 'text' ? ['font', 'text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !['jpeg', 'screen', 'text', 'lith'].includes(kind) ? ['seed'] : [])]);
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
+      ...(kind === 'text' ? ['font', 'text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
   }
 
-  const SLOW = ['lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate'];
+  const SLOW = ['lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved'];
   let settled = true, settling = 0;                                                       // these are drawn roughly at first, and well as soon as the controls are left alone
   function update() {
     const { values } = recipe;
