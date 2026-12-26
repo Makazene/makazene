@@ -47,7 +47,7 @@
     })).then(ready);
   }
 
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, leading: 130, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // Name, starting values, controls in the order shown. A control may have its own label here: 'size:Dot size'.
   // 'darkness' is brightness the other way round; 'dark', 'second' and 'light' are the colours of the ink, the second ink and the paper;
   // 'seed' is the button that makes new random marks.
@@ -74,7 +74,7 @@
     ['Scratched negative', { effect: 'scratched', contrast: 8, fade: 15, grain: 25, wear: 65, slip: 55 }, ['wear:Scratches', 'slip:Dust and hairs', 'fade', 'grain', 'seed']],
     ['Bad VCR', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']],
     ['Old screen', { effect: 'screen', contrast: 10, colour: 125, brightness: 8 }, ['size:Line size', 'wear:Glow', 'slip:Curve', 'colour', 'brightness']],
-    ['Ghost text', { effect: 'text', contrast: 5, size: 18, wear: 60, slip: 45, light: '#fff3dc' }, ['text', 'font', 'size:Text size', 'leading', 'wear:Visibility', 'slip:Blur', 'light:Text colour']]
+    ['Ghost text', { effect: 'text', contrast: 5, size: 18, wear: 60, slip: 45, light: '#fff3dc' }, ['text', 'font', 'size:Text size', 'leading', 'angle', 'wear:Visibility', 'slip:Blur', 'light:Text colour']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
@@ -411,17 +411,19 @@
       };
     },
 
-    // A page of text on the same piece of film as the picture: it shines through where the picture is dark, and is only a shade where it is light.
+    // A page of text on the same piece of film as the picture: it shows most where the picture is not of its own tone.
     text({ s, w, h, short, size, adjust, light, random }) {
       const blur = s.slip / 100, k = Math.min(1, (1300 - 1130 * Math.pow(blur, .55)) / short), canvas = document.createElement('canvas'), gw = canvas.width = Math.max(1, Math.round(w * k)), gh = canvas.height = Math.max(1, Math.round(h * k));
-      const ctx = canvas.getContext('2d', { willReadFrequently: true }), UNIT = 1000, wide = w / short * UNIT, high = h / short * UNIT, letter = UNIT * (.011 + .1 * size), step = letter * s.leading / 100, margin = UNIT * .03, room = wide - 2 * margin;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true }), UNIT = 1000, turn = s.angle * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn), across = w / short * UNIT, down = h / short * UNIT;
+      const wide = across * Math.abs(cos) + down * Math.abs(sin), high = across * Math.abs(sin) + down * Math.abs(cos), letter = UNIT * (.011 + .1 * size), step = letter * s.leading / 100, margin = UNIT * .03, room = wide - 2 * margin;
       const [name, , kind] = FONTS[s.font], away = Math.min(1, blur * 1.6), ox = random() * 256, oy = random() * 256;
       // Laid out on a page of which the shorter side is always 1000, so that the lines break at the same words at every size.
       ctx.font = `${letter}px "${name}", ${kind}`; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
       const widths = new Map(), widthOf = word => { if (!widths.has(word)) widths.set(word, ctx.measureText(word).width); return widths.get(word); }, space = widthOf(' ') || letter * .25;
       const words = s.text.trim() ? s.text.trim().split(/\r?\n/).flatMap(line => [...line.split(/\s+/).filter(Boolean), '\n']) : [];
       if (words.filter(word => word === '\n').length === 1) words.pop();                   // one paragraph runs on into its own beginning
-      const pen = gw / wide;
+      const pen = gw / across;                                                            // the page is turned around the middle of the picture, and is large enough to reach its corners
+      ctx.setTransform(pen * cos, pen * sin, -pen * sin, pen * cos, gw / 2 - pen * (cos * wide - sin * high) / 2, gh / 2 - pen * (sin * wide + cos * high) / 2);
       let y = margin + letter * .8, at = 0;
       while (words.length && y < high + letter) {                                         // over and over, until the page is full
         const line = [];
@@ -436,7 +438,7 @@
         const gap = space + (!ended && line.length > 1 ? (room - used) / (line.length - 1) : 0);
         let x = margin;
         for (const word of line) {
-          for (const [dx, dy, strong] of [[0, 0, 1], [letter * .3 * away, letter * -.24 * away, .85 * away]]) { ctx.globalAlpha = strong; ctx.setTransform(pen, 0, 0, pen, 0, 0); ctx.fillText(word, x + dx, y + dy); }      // and once more, faintly: the camera has moved
+          for (const [dx, dy, strong] of [[0, 0, 1], [letter * .3 * away, letter * -.24 * away, .85 * away]]) { ctx.globalAlpha = strong; ctx.fillText(word, x + dx, y + dy); }      // and once more, faintly: the camera has moved
           x += widthOf(word) + gap;
         }
         y += step;
@@ -448,14 +450,16 @@
         for (let v = 0; v < gh; v++) for (let u = 0; u < gw; u++) next[v * gw + u] = (mask[v * gw + (u ? u - 1 : 0)] + mask[v * gw + u] + mask[v * gw + (u < gw - 1 ? u + 1 : u)]) / 3;
         for (let v = 0; v < gh; v++) for (let u = 0, a = (v ? v - 1 : 0) * gw, b = v * gw, c = (v < gh - 1 ? v + 1 : v) * gw; u < gw; u++) mask[b + u] = (next[a + u] + next[b + u] + next[c + u]) / 3;
       }
-      const strong = s.wear / 100;
+      const strong = s.wear / 100, own = .299 * light[0] + .587 * light[1] + .114 * light[2];
       return (out, x, y) => {
         adjust(out, x, y);
         const uneven = unit(.72 + .75 * grainAt(x / short * 2.6 + ox, y / short * 2.6 + oy) + .3 * grainAt(x / short * 7 + oy, y / short * 7 + ox));       // the light was not the same all over
         const t = strong * (1 - .8 * away * (1 - uneven)) * between(mask, gw, gh, (x + .5) / w * gw - .5, (y + .5) / h * gh - .5);
         if (t < .002) return;
-        const shade = 1 - .5 * t * rise(.299 * out[0] + .587 * out[1] + .114 * out[2], 130, 235);
-        for (let c = 0; c < 3; c++) out[c] = (255 - (255 - out[c]) * (1 - light[c] / 255 * t)) * shade;
+        // Towards the colour of the text. Where the picture is about as light or as dark as the text, the picture gives way a little, so that
+        // black text can be made out in the shadows as white text can in the sky.
+        const l = .299 * out[0] + .587 * out[1] + .114 * out[2], alike = t * (1 - rise(Math.abs(l - own), 20, 125));
+        for (let c = 0; c < 3; c++) { const v = out[c] + (light[c] - out[c]) * t; out[c] = own > 127 ? v * (1 - .5 * alike) : v + (255 - v) * .5 * alike; }
       };
     },
 
@@ -695,7 +699,7 @@
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
-    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
       ...(kind === 'text' ? ['font', 'text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !['jpeg', 'screen', 'text'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
