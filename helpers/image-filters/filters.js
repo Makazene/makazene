@@ -213,10 +213,12 @@
   }
 
   function toCanvas(small, value) {                                                       // value(i, channel): the colours of the small copy, 0 to 255
-    const ctx = small.canvas.getContext('2d'), image = ctx.createImageData(small.w, small.h), d = image.data;
+    const canvas = document.createElement('canvas');                                      // (a new one: see paint)
+    canvas.width = small.w; canvas.height = small.h;
+    const ctx = canvas.getContext('2d'), image = ctx.createImageData(small.w, small.h), d = image.data;
     for (let i = 0; i < small.w * small.h; i++) { for (let c = 0; c < 3; c++) d[4 * i + c] = value(i, c); d[4 * i + 3] = 255; }
     ctx.putImageData(image, 0, 0);
-    return small.canvas;
+    return canvas;
   }
 
   // Loses detail as JPEG does: the plane is cut in blocks of 8 × 8 and each is rounded to a few waves.
@@ -1045,15 +1047,25 @@
   }
   for (const effect of Object.keys(FILMS)) WORN[effect] = filmed;
 
+  // Reads the picture from one new canvas and puts the result on another, `ctx`. Chrome on some phones filtered its own result again, more
+  // strongly each time, when one canvas was used for both, or for the next picture as well.
   function* paint(ctx, source, w, h, s, seed) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const from = canvas.getContext('2d', { willReadFrequently: true });
+    if (!from) throw new Error('No canvas');
+    try { yield* filter(from, ctx, source, w, h, s, seed); } finally { canvas.width = canvas.height = 0; }      // gives the memory back at once, also when it is not finished
+  }
+
+  function* filter(from, ctx, source, w, h, s, seed) {
     const short = Math.min(w, h), size = s.size / 100, { effect } = s, adjust = adjuster(s, w, h), dark = rgb(s.dark), light = rgb(s.light);
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = from.imageSmoothingQuality = 'high';
+    if (effect === 'none' && ADJUST.every(k => s[k] === PLAIN[k])) { ctx.drawImage(source, 0, 0, w, h); return; }      // nothing to do
     if (['dots', 'comic', 'solid', 'rough', 'sx70'].includes(effect)) {                  // without the finest detail, which would break up the dots and shapes
       const soft = reduced(source, w, h, effect === 'sx70' ? 620 : effect === 'solid' ? 700 - 600 * Math.sqrt(size) : 4 / (.006 + .03 * size));
-      ctx.drawImage(source, 0, 0, w, h);                                                  // (keeps the see-through parts)
-      ctx.globalCompositeOperation = 'source-atop'; ctx.drawImage(soft.canvas, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
-    } else ctx.drawImage(source, 0, 0, w, h);
-    if (effect === 'none' && ADJUST.every(k => s[k] === PLAIN[k])) return;                // nothing to do
+      from.drawImage(soft.canvas, 0, 0, w, h);
+      from.globalCompositeOperation = 'destination-in'; from.drawImage(source, 0, 0, w, h); from.globalCompositeOperation = 'source-over';      // (keeps the see-through parts)
+    } else from.drawImage(source, 0, 0, w, h);
 
     const cell = Math.max(2, short * (.006 + .03 * size)), sharp = cell / 2.2;            // sharp: how quickly ink turns to paper at the edge of a dot
     const angle = degrees => [Math.cos(degrees * Math.PI / 180) / cell, Math.sin(degrees * Math.PI / 180) / cell];
@@ -1065,7 +1077,8 @@
     let special = WORN[effect] && WORN[effect](job);
     if (special && special.next) special = yield* special;                                // (a long job, in steps)
     if (special instanceof HTMLCanvasElement) {
-      ctx.globalCompositeOperation = 'source-atop'; ctx.drawImage(special, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(special, 0, 0, w, h);
+      ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(from.canvas, 0, 0); ctx.globalCompositeOperation = 'source-over';
       return;
     }
 
@@ -1087,7 +1100,7 @@
 
     const out = [0, 0, 0], BAND = Math.max(16, Math.floor(1e6 / w)), speck = short / 420;
     for (let top = 0; top < h; top += BAND) {
-      const rows = Math.min(BAND, h - top), image = ctx.getImageData(0, top, w, rows), d = image.data;
+      const rows = Math.min(BAND, h - top), image = from.getImageData(0, top, w, rows), d = image.data;
       for (let row = 0, i = 0; row < rows; row++) {
         const y = top + row;
         for (let x = 0; x < w; x++, i += 4) {
@@ -1140,7 +1153,7 @@
   function* draw(canvas, source, p, scale, settings) {
     const w = Math.max(1, Math.round(p.w * scale)), h = Math.max(1, Math.round(p.h * scale)), whole = layout(w, h, settings), inside = whole.x ? document.createElement('canvas') : canvas;
     inside.width = w; inside.height = h;
-    const ctx = inside.getContext('2d', { willReadFrequently: true });
+    const ctx = inside.getContext('2d');
     if (!ctx) throw new Error('No canvas');
     yield* paint(ctx, source, w, h, settings, seedOf(p, settings));
     if (inside === canvas) return;

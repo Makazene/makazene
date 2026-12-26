@@ -141,9 +141,14 @@ window.BatchTool = function (tool) {
   }
 
   // Draws the previews again: the large one first, then the others, as far as there is time in each frame, so the controls stay quick.
-  // A picture is drawn out of sight and shown when it is finished.
-  const spare = document.createElement('canvas');
+  // A picture is drawn out of sight and shown when it is finished, each on a new canvas: one that is used again kept its old picture on some phones.
   let current = null;                                                                     // the picture being drawn
+  function drop() {                                                                       // gives the memory back at once
+    if (current.job && current.job.return) current.job.return();
+    current.canvas.width = current.canvas.height = 0;
+    current = null;
+  }
+
   function redraw() {
     drawing = 0;
     const start = performance.now();
@@ -152,20 +157,21 @@ window.BatchTool = function (tool) {
         const next = waiting.shift();
         if (!next) return;
         const settings = tool.settings(true);
-        current = { next, draft: settings.draft, job: tool.draw(spare, next.sample, next.p, next.sample.width / next.p.w, settings) };
+        const canvas = document.createElement('canvas');
+        current = { next, canvas, draft: settings.draft, job: tool.draw(canvas, next.sample, next.p, next.sample.width / next.p.w, settings) };
       }
       if (current.job && current.job.next && !current.job.next().done) continue;
-      const { canvas } = current.next;
-      canvas.width = spare.width; canvas.height = spare.height;
-      canvas.getContext('2d').drawImage(spare, 0, 0);
-      current = null;
+      const { canvas } = current.next, done = current.canvas;
+      canvas.width = done.width; canvas.height = done.height;
+      canvas.getContext('2d').drawImage(done, 0, 0);
+      drop();
     } while (performance.now() - start < 40);
     if (waiting.length || current) drawing = requestAnimationFrame(redraw);
   }
 
   function update() {
     waiting = pictures.map(p => ({ canvas: pictures.length > 1 ? p.canvas : preview, sample: p.sample, p }));
-    if (current && !(current.draft && pictures.includes(current.next.p))) current = null;      // out of date; a draft is finished, so that there is something to see while a slider moves
+    if (current && !(current.draft && pictures.includes(current.next.p))) drop();      // out of date; a draft is finished, so that there is something to see while a slider moves
     if (zoomed) waiting.unshift({ canvas: zoomCanvas, sample: zoomed.sample, p: zoomed.p });
     if (!drawing) drawing = requestAnimationFrame(redraw);
     if (saving) return;
