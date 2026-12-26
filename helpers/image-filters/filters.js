@@ -411,11 +411,12 @@
       };
     },
 
-    // A page of text on the same piece of film as the picture: it shows most where the picture is not of its own tone.
+    // A page of text on the same piece of film as the picture: bright text only ever lightens the picture, and dark text only darkens it.
     text({ s, w, h, short, size, adjust, light, random }) {
-      const blur = s.slip / 100, k = Math.min(1, (1300 - 1130 * Math.pow(blur, .55)) / short), canvas = document.createElement('canvas'), gw = canvas.width = Math.max(1, Math.round(w * k)), gh = canvas.height = Math.max(1, Math.round(h * k));
-      const ctx = canvas.getContext('2d', { willReadFrequently: true }), UNIT = 1000, turn = s.angle * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn), across = w / short * UNIT, down = h / short * UNIT;
-      const wide = across * Math.abs(cos) + down * Math.abs(sin), high = across * Math.abs(sin) + down * Math.abs(cos), letter = UNIT * (.011 + .1 * size), step = letter * s.leading / 100, margin = UNIT * .03, room = wide - 2 * margin;
+      const UNIT = 1000, blur = s.slip / 100, letter = UNIT * (.011 + .1 * size), soft = letter * .3 * Math.pow(blur, 1.8);      // (how far the blur spreads)
+      const k = Math.min(1, Math.min(1300, 2500 / soft) / short), canvas = document.createElement('canvas'), gw = canvas.width = Math.max(1, Math.round(w * k)), gh = canvas.height = Math.max(1, Math.round(h * k));      // a blurred page needs fewer pixels
+      const ctx = canvas.getContext('2d', { willReadFrequently: true }), turn = s.angle * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn), across = w / short * UNIT, down = h / short * UNIT;
+      const wide = across * Math.abs(cos) + down * Math.abs(sin), high = across * Math.abs(sin) + down * Math.abs(cos), step = letter * s.leading / 100, margin = UNIT * .03, room = wide - 2 * margin;
       const [name, , kind] = FONTS[s.font], away = Math.min(1, blur * 1.6), ox = random() * 256, oy = random() * 256;
       // Laid out on a page of which the shorter side is always 1000, so that the lines break at the same words at every size.
       ctx.font = `${letter}px "${name}", ${kind}`; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
@@ -438,43 +439,39 @@
         const gap = space + (!ended && line.length > 1 ? (room - used) / (line.length - 1) : 0);
         let x = margin;
         for (const word of line) {
-          for (const [dx, dy, strong] of [[0, 0, 1], [letter * .3 * away, letter * -.24 * away, .85 * away]]) { ctx.globalAlpha = strong; ctx.fillText(word, x + dx, y + dy); }      // and once more, faintly: the camera has moved
+          ctx.fillText(word, x, y);
           x += widthOf(word) + gap;
         }
         y += step;
       }
       const d = ctx.getImageData(0, 0, gw, gh).data;
-      let mask = new Float32Array(gw * gh), next = new Float32Array(gw * gh);
+      const mask = new Float32Array(gw * gh);
       for (let i = 0; i < mask.length; i++) mask[i] = d[4 * i + 3] / 255;
-      for (let pass = 0; pass < (blur ? 2 : 0); pass++) {
-        for (let v = 0; v < gh; v++) for (let u = 0; u < gw; u++) next[v * gw + u] = (mask[v * gw + (u ? u - 1 : 0)] + mask[v * gw + u] + mask[v * gw + (u < gw - 1 ? u + 1 : u)]) / 3;
-        for (let v = 0; v < gh; v++) for (let u = 0, a = (v ? v - 1 : 0) * gw, b = v * gw, c = (v < gh - 1 ? v + 1 : v) * gw; u < gw; u++) mask[b + u] = (next[a + u] + next[b + u] + next[c + u]) / 3;
-      }
-      // The surroundings of the letters: the same page, blurred by about half a letter.
-      const around = Float32Array.from(mask), reach = Math.max(1, Math.round(letter * pen * .3));
-      for (let pass = 0; pass < 2; pass++) for (const [lines, length, line, along] of [[gh, gw, gw, 1], [gw, gh, 1, gw]]) {
-        const row = new Float32Array(length);
-        for (let n = 0; n < lines; n++) {
+      // Averaged over its neighbours three times, along the rows and along the columns, which comes to a smooth (Gaussian) blur.
+      const spread = soft * pen, reach = (Math.sqrt(1 + 4 * spread * spread) - 1) / 2, whole = Math.floor(reach), part = reach - whole;
+      if (reach > .05) for (const [lines, length, line, along] of [[gh, gw, gw, 1], [gw, gh, 1, gw]]) {
+        const row = new Float32Array(length), end = length - 1;
+        for (let n = 0; n < lines; n++) for (let pass = 0; pass < 3; pass++) {
           const start = n * line;
           let sum = 0;
-          for (let i = 0; i < length; i++) row[i] = around[start + i * along];
-          for (let i = -reach; i <= reach; i++) sum += row[Math.max(0, Math.min(length - 1, i))];
+          for (let i = 0; i < length; i++) row[i] = mask[start + i * along];
+          for (let i = -whole; i <= whole; i++) sum += row[Math.max(0, Math.min(end, i))];
           for (let i = 0; i < length; i++) {
-            around[start + i * along] = sum / (2 * reach + 1);
-            sum += row[Math.min(length - 1, i + reach + 1)] - row[Math.max(0, i - reach)];
+            const after = row[Math.min(end, i + whole + 1)];
+            mask[start + i * along] = (sum + part * (row[Math.max(0, i - whole - 1)] + after)) / (2 * reach + 1);
+            sum += after - row[Math.max(0, i - whole)];
           }
         }
       }
+      const gain = 1 + 1.3 * blur;                                                        // blurring thins the text out: this makes up for it
+      if (blur) for (let i = 0; i < mask.length; i++) mask[i] = Math.min(1, mask[i] * gain);
       const strong = s.wear / 100, own = .299 * light[0] + .587 * light[1] + .114 * light[2];
       return (out, x, y) => {
         adjust(out, x, y);
         const uneven = unit(.72 + .75 * grainAt(x / short * 2.6 + ox, y / short * 2.6 + oy) + .3 * grainAt(x / short * 7 + oy, y / short * 7 + ox));       // the light was not the same all over
-        const u = (x + .5) / w * gw - .5, v = (y + .5) / h * gh - .5, much = strong * (1 - .8 * away * (1 - uneven)), ink = between(mask, gw, gh, u, v), t = much * ink, near = much * Math.min(1, 2.2 * between(around, gw, gh, u, v));
-        if (near < .002 && t < .002) return;
-        // The letters take the colour of the text and nothing else. Where the picture is about as dark (or as light) as they are, it is the picture
-        // around them that gives way, so that black text stays black in the shadows and can still be made out.
-        const l = .299 * out[0] + .587 * out[1] + .114 * out[2], lift = .7 * near * (1 - Math.min(1, 1.7 * ink)) * (1 - rise(Math.abs(l - own), 20, 125)), far = own > 127 ? 0 : 255;
-        for (let c = 0; c < 3; c++) { const p = out[c] + (far - out[c]) * lift; out[c] = p + (light[c] - p) * t; }
+        const t = strong * (1 - .8 * away * (1 - uneven)) * between(mask, gw, gh, (x + .5) / w * gw - .5, (y + .5) / h * gh - .5);
+        // Like a layer set to Darken if the colour of the text is a dark one, and to Lighten if it is a bright one.
+        for (let c = 0; c < 3; c++) out[c] += ((own > 127 ? Math.max : Math.min)(out[c], light[c]) - out[c]) * t;
       };
     },
 
