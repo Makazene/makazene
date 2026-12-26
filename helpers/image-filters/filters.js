@@ -25,19 +25,23 @@
     ['Pixels', { effect: 'pixels', contrast: 15 }, ['size:Pixel size', 'brightness', 'contrast', 'dark', 'light']],
     ['Photocopy', { effect: 'copy', contrast: 20 }, ['passes', 'darkness', 'contrast', 'dark', 'light', 'seed']],
     ['Worn riso', { effect: 'rough', contrast: 25, size: 20, dark: '#14655a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'wear', 'seed']],
+    ['Letterpress', { effect: 'press', contrast: 10, brightness: 10, size: 20, dark: '#24211d', light: '#f2ead8' }, ['dark', 'light', 'darkness', 'wear', 'size:Smoothness', 'seed']],
     ['Misprint', { effect: 'misprint', contrast: 20, brightness: 8, colour: 130, size: 15, dark: '#1d5fa8', light: '#f7f1e3' }, ['dark', 'second', 'light', 'slip:Misalignment', 'size:Dot size', 'wear:Patchy ink', 'seed']],
     ['Carbon copy', { effect: 'carbon', contrast: 15, dark: '#37389a', light: '#f3efe2' }, ['dark', 'light', 'darkness', 'wear:Smudges', 'size:Softness', 'seed']],
     ['Fax', { effect: 'fax', contrast: 20, brightness: 8, size: 20, dark: '#2b2a33', light: '#e9e6dc' }, ['wear:Bad line', 'size:Coarseness', 'darkness', 'contrast', 'seed']],
     ['Saved too often', { effect: 'jpeg', contrast: 20, colour: 140, size: 40, wear: 70 }, ['wear:Times saved', 'size:Block size', 'colour', 'contrast']],
-    ['Bad VCR', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']]
+    ['Scratched negative', { effect: 'scratched', contrast: 8, fade: 15, grain: 25, wear: 65, slip: 55 }, ['wear:Scratches', 'slip:Dust and hairs', 'fade', 'grain', 'seed']],
+    ['Bad VCR', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']],
+    ['Old screen', { effect: 'screen', contrast: 10, colour: 125, brightness: 8 }, ['size:Line size', 'wear:Glow', 'slip:Curve', 'colour', 'brightness']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
+    press: TWO,
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
   const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
-    rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size' };      // what the size means to an effect; the others have none
-  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors' };
-  const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
+    rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size' };      // what the size means to an effect; the others have none
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow' };
+  const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   const $ = id => document.getElementById(id);
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -207,6 +211,7 @@
   }
 
   // Each of these gets the job (see paint) and returns either a function that changes the pixel in `out`, or a small canvas to be enlarged.
+  // The function may have an `over`, which draws on top of the result.
   const WORN = {
     // Riso: uneven ink, pale lines across, the tracks of a roller, dust and specks.
     rough({ s, h, short, adjust, dots, dark, light, random }) {
@@ -287,6 +292,80 @@
         const u = x / short, v = y / short, faded = wear * .75 * rise(grainAt(u * 1.5 + ox, v * 4 + oy) + .3 * grainAt(u * 2, v * 45 + oy), -.1, 1);
         const k = grid[Math.min(gh - 1, Math.floor(y / h * gh)) * gw + Math.min(gw - 1, Math.floor(x / w * gw))] * (1 - faded) + .05 * wear * (1 + grainAt(u * 3 + oy, v * 3 + ox));
         for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * unit(k);
+      };
+    },
+
+    // Letterpress from worn wood or metal: solid ink where it is dark, breaking up where it is lighter, with a rim of ink squeezed out at the edges.
+    press({ s, source, w, h, short, size, adjust, dark, light, random }) {
+      const small = reduced(source, w, h, 800 - 620 * Math.sqrt(size)), grid = tones(small, adjust, w, h), wide = reduced(source, w, h, 70), around = tones(wide, adjust, w, h);
+      const wear = s.wear / 100, ox = random() * 256, oy = random() * 256, tilt = (random() - .5) * .5;
+      return (out, x, y) => {
+        const l = Math.pow(between(grid, small.w, small.h, x / w * small.w - .5, y / h * small.h - .5) / 255, .62), near = Math.pow(between(around, wide.w, wide.h, x / w * wide.w - .5, y / h * wide.h - .5) / 255, .62);
+        const u = x / short, v = y / short, press = grainAt(u * 3 + ox, v * 3 + oy) + .5 * grainAt(u * 9 + oy, v * 9 + ox) + tilt * (u - .5);
+        const wood = grainAt(u * 130 + ox + 2.5 * grainAt(u * 4, v * 1.5), v * 5 + oy), pit = grainAt(u * 260 + oy, v * 260 + ox) + .7 * grainAt(u * 90 + ox, v * 90 + oy);
+        const cover = 1.12 - l * 1.75 + (near - l) * 1.1;                                 // how much ink there is, against how rough the block is
+        const k = rise(cover - (pit * .34 + wood * .42) * (.35 + 1.1 * wear) - wear * (.12 + .3 * press), 0, .12);
+        const film = k * (.97 - .05 * wear * unit(pit));
+        for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * unit(film);
+      };
+    },
+
+    // A negative that has been dragged around: scratches along the film, dust and hairs. They are drawn as lines, so they are sharp at any size.
+    scratched({ s, w, h, short, adjust, random }) {
+      const wear = s.wear / 100, dirt = s.slip / 100, seeds = [random(), random(), random()].map(v => v * 1e9);
+      const pixel = (out, x, y) => adjust(out, x, y);
+      pixel.over = ctx => {
+        const along = h >= w, long = along ? h : w, wide = along ? w : h, at = (a, b) => along ? [b, a] : [a, b];           // the film runs along the longer side
+        ctx.lineCap = ctx.lineJoin = 'round';
+        let next = randomiser(seeds[0]);
+        for (let i = 0; i < 110; i++) {                                                   // every mark is made up, also those not shown, so that the others stay where they are
+          const x = next() * wide, tone = next(), full = next() < .25, from = full ? -.05 : next() * .9, length = full ? 1.2 : .03 + .4 * next() ** 2, thick = short * (.0005 + .0016 * next() ** 4), lean = (next() - .5) * .02 * wide, alpha = .25 + .65 * next(), bend = next() * 99;
+          if (i >= wear * 110) continue;
+          ctx.strokeStyle = tone < .62 ? '#fffdf4' : tone < .78 ? '#141210' : tone < .9 ? '#8fe0d0' : '#f4d873'; ctx.lineWidth = Math.max(.5, thick);
+          for (let n = 0; n < 24; n++) {                                                  // in pieces, some of them missing or faint
+            const a = from + length * n / 24, piece = grainAt(bend + n * .37, bend);
+            if (piece < -.35) continue;
+            const place = t => at((from + length * t) * long, x + lean * t + short * .0025 * grainAt(bend + t * 5, bend * 2));
+            ctx.globalAlpha = unit(alpha * (.75 + .5 * piece));
+            ctx.beginPath(); ctx.moveTo(...place(n / 24)); ctx.lineTo(...place((n + .5) / 24)); ctx.lineTo(...place((n + 1) / 24)); ctx.stroke();
+          }
+        }
+        next = randomiser(seeds[1]);
+        for (let i = 0; i < 700; i++) {
+          const x = next() * w, y = next() * h, size = short * (.0006 + .0042 * next() ** 6), tone = next(), alpha = .45 + .5 * next(), turn = next() * 6, flat = .4 + .6 * next();
+          if (i >= dirt * 700) continue;
+          ctx.globalAlpha = alpha; ctx.fillStyle = tone < .8 ? '#fffdf6' : '#171513';
+          ctx.beginPath(); ctx.ellipse(x, y, Math.max(.4, size), Math.max(.4, size * flat), turn, 0, 7); ctx.fill();
+        }
+        next = randomiser(seeds[2]);
+        for (let i = 0; i < 26; i++) {
+          let x = next() * w, y = next() * h, way = next() * 6.3, curl = (next() - .5) * .5;
+          const step = short * (.002 + .006 * next()), thick = short * (.0009 + .0012 * next()), tone = next();
+          ctx.beginPath(); ctx.moveTo(x, y);
+          for (let n = 0; n < 22; n++) { curl += (next() - .5) * .22; curl *= .93; way += curl; x += Math.cos(way) * step; y += Math.sin(way) * step; ctx.lineTo(x, y); }
+          if (i >= dirt * 26) continue;
+          ctx.globalAlpha = .85; ctx.strokeStyle = tone < .7 ? '#fffdf6' : '#171513'; ctx.lineWidth = Math.max(.5, thick); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      };
+      return pixel;
+    },
+
+    // A photo of an old television: lines of red, green and blue dots that glow, behind curved glass.
+    screen({ s, source, w, h, short, size, adjust }) {
+      const pitch = short * (.0032 + .011 * size), small = reduced(source, w, h, short / pitch * 1.5), planes = adjusted(small, adjust, w, h), glowing = reduced(source, w, h, 46), glows = adjusted(glowing, adjust, w, h);
+      const glow = s.wear / 100, curve = s.slip / 100 * .16, clear = unit((pitch - 1.8) / 2.5), long = Math.max(w, h);
+      return (out, x, y) => {
+        const cx = (x - w / 2) / long * 2, cy = (y - h / 2) / long * 2, bulge = 1 + curve * (cx * cx + cy * cy - .35 * (1 - .35 * curve)), px = cx * bulge * long / 2 + w / 2, py = cy * bulge * long / 2 + h / 2;
+        const ex = Math.min(px, w - px) / short, ey = Math.min(py, h - py) / short, round = .06 * Math.min(1, s.slip / 30);
+        const corner = ex < round && ey < round ? round - Math.hypot(round - ex, round - ey) : Math.min(ex, ey), lit = s.slip ? rise(corner, 0, .012) : 1;
+        const line = py / pitch, across = px / pitch + (Math.floor(line) & 1) * .5;
+        const scan = 1 - clear * .62 * (.5 + .5 * Math.cos(line * 2 * Math.PI));
+        for (let c = 0; c < 3; c++) {
+          const own = between(planes[c], small.w, small.h, px / w * small.w - .5, (Math.floor(line) + .5) * pitch / h * small.h - .5), soft = between(glows[c], glowing.w, glowing.h, px / w * glowing.w - .5, py / h * glowing.h - .5);
+          const stripe = 1 - clear * .55 * (.5 - .5 * Math.cos((across - (c + .5) / 3) * 2 * Math.PI));
+          out[c] = clamp(((own * 1.55 + 12) * scan * stripe + soft * glow * .75) * lit + 7);
+        }
       };
     },
 
@@ -420,6 +499,7 @@
       ctx.putImageData(image, 0, top);
       yield;
     }
+    if (special && special.over) { ctx.globalCompositeOperation = 'source-atop'; special.over(ctx); ctx.globalCompositeOperation = 'source-over'; }
   }
 
   function* draw(canvas, source, p, scale, settings) {
@@ -521,7 +601,7 @@
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
     if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && kind !== 'jpeg' ? ['seed'] : [])]);
+      ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && kind !== 'jpeg' && kind !== 'screen' ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
   }
