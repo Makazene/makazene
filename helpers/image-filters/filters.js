@@ -251,7 +251,6 @@
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
     $('inks').hidden = true;
-    $('settings-label').textContent = own ? 'Adjust' : recipe.name;
     $('customise').hidden = own;
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
