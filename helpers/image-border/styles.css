@@ -44,7 +44,7 @@ body {
   border-radius: 14px;
   cursor: pointer;
 }
-#dropzone.dragover { background: rgba(205, 92, 54, 0.1); }
+#image-panel.dragover { background: rgba(205, 92, 54, 0.1); }
 
 /* The shadow shows where a white border ends. */
 #preview {
@@ -53,6 +53,57 @@ body {
   max-height: 100%;
   box-shadow: 0 0 0 1px rgba(52, 38, 27, 0.12), 0 14px 40px rgba(78, 51, 29, 0.28);
 }
+
+/* Several pictures */
+#batch {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 26px 22px;
+  align-content: start;
+  height: 100%;
+  margin: 0;
+  padding: 10px;
+  overflow-y: auto;
+  list-style: none;
+}
+#batch li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+#batch .frame { position: relative; width: fit-content; max-width: 100%; }
+#batch canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 230px;
+  box-shadow: 0 0 0 1px rgba(52, 38, 27, 0.12), 0 8px 20px rgba(78, 51, 29, 0.22);
+}
+#batch .name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#batch .remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid rgba(92, 62, 41, 0.24);
+  border-radius: 50%;
+  background: #fffaf3;
+  color: var(--accent-dark);
+  font: 500 18px/1 "Space Grotesk", sans-serif;
+  cursor: pointer;
+}
+#batch .remove:hover { color: #fff; background: var(--accent-dark); }
 
 #dropzone-label {
   padding: 2.5rem 2rem;
@@ -225,10 +276,12 @@ label.tool-label { display: block; }
 @media (max-width: 760px) {
   body { display: block; }
   #image-panel { height: 48vh; height: 48dvh; z-index: 1; background: #efe6da; }
+  #batch { grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)); gap: 20px 16px; }
+  #batch canvas { max-height: 150px; }
   #operations-panel { min-height: 0; border-left: 0; }
 }
 
 /* No outline on focused elements, as on the other pages; a coloured edge shows the focus of the keyboard instead. */
 :focus, :focus-visible { outline: none !important; }
-.action-pill:focus-visible, #border-colour:focus-visible, .width-custom input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
+.action-pill:focus-visible, #border-colour:focus-visible, .width-custom input:focus-visible, #batch .remove:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
 #dropzone:focus-visible { box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
