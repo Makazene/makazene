@@ -12,7 +12,7 @@
     <script defer src="../../res/js/error-modal.js?v=cfd50576"></script>
     <script defer src="../../res/js/coloris.min.js?v=84f1290b"></script>
     <script defer src="../shared/batch-tool.js?v=1ac88a9e"></script>
-    <script defer src="./filters.js?v=9887901a"></script>
+    <script defer src="./filters.js?v=19f0c816"></script>
 </head>
 <body>
     <main id="image-panel">
@@ -56,6 +56,7 @@
                         <label class="setting"><span>Grain</span><input type="range" data-setting="grain" min="0" max="100" value="0" /><output>0</output></label>
                         <label class="setting"><span>Darkness</span><input type="range" data-setting="darkness" min="-100" max="100" value="0" /><output>0</output></label>
                         <label class="setting"><span>Size</span><input type="range" data-setting="size" min="1" max="100" value="30" /><output>30</output></label>
+                        <label class="setting"><span>Generations</span><input type="range" data-setting="passes" min="1" max="10" value="1" /><output>1</output></label>
                         <label class="setting"><span>Wear</span><input type="range" data-setting="wear" min="0" max="100" value="50" /><output>50</output></label>
                         <label class="setting"><span>Misalignment</span><input type="range" data-setting="slip" min="0" max="100" value="40" /><output>40</output></label>
                         <div id="inks">
@@ -100,7 +101,7 @@
                     <p class="size-note" id="size-note" aria-live="polite"></p>
                 </li>
             </ul>
-            <p class="feedback-note">Pick a recipe and adjust it, or choose Make your own to use all the controls. Add several images to give them all the same filter. In the worn recipes, each picture gets random marks of its own. You can drag more in at any time. Click one to see it larger, and click outside it or press × or <kbd>Q</kbd> to go back. Your images remain on your device.</p>
+            <p class="feedback-note">Pick a recipe and adjust it, or choose Make your own to use all the controls. Add several images to give them all the same filter. In Photocopy, Generations makes a copy of the copy, up to ten times. In the worn recipes, each picture gets random marks of its own. You can drag more in at any time. Click one to see it larger, and click outside it or press × or <kbd>Q</kbd> to go back. Your images remain on your device.</p>
             <p class="feedback-note">You can send any comments and bug reports to <a href="https://www.instagram.com/gordonpaceflores/" target="_blank" rel="noopener noreferrer">@gordonpaceflores</a>.</p>
         </div>
     </div>

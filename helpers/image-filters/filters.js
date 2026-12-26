@@ -6,7 +6,7 @@
    pixels) is a share of the picture's shorter side, so the small preview and the full-size file look the same. */
 (function () {
   'use strict';
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, seed: 1, dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // Name, starting values, controls in the order shown. A control may have its own label here: 'size:Dot size'.
   // 'darkness' is brightness the other way round; 'dark', 'second' and 'light' are the colours of the ink, the second ink and the paper;
   // 'seed' is the button that makes new random marks.
@@ -22,7 +22,7 @@
     ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }, ['dark', 'light', 'brightness', 'contrast']],
     ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
     ['Pixels', { effect: 'pixels', contrast: 15 }, ['size:Pixel size', 'brightness', 'contrast', 'dark', 'light']],
-    ['Photocopy', { effect: 'copy', contrast: 20 }, ['darkness', 'contrast', 'dark', 'light']],
+    ['Photocopy', { effect: 'copy', contrast: 20 }, ['passes', 'darkness', 'contrast', 'dark', 'light', 'seed']],
     ['Worn riso', { effect: 'rough', contrast: 25, size: 20, dark: '#14655a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'wear', 'seed']],
     ['Misprint', { effect: 'misprint', contrast: 20, brightness: 8, colour: 130, size: 15, dark: '#1d5fa8', light: '#f7f1e3' }, ['dark', 'second', 'light', 'slip:Misalignment', 'size:Dot size', 'wear:Patchy ink', 'seed']],
     ['Worn ink', { effect: 'worn', contrast: 15, colour: 85, light: '#efe8d8' }, ['wear', 'size:Crack size', 'colour', 'light', 'seed']],
@@ -37,7 +37,7 @@
   const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', worn: 'Crack size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size' };      // what the size means to an effect; the others have none
   const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', worn: 'Wear', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors' };
-  const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding' };                   // the same for the wear and the slip
+  const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   const $ = id => document.getElementById(id);
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -144,6 +144,66 @@
       for (let v = 0; v < 8; v++) for (let x = 0; x < 8; x++) { let t = 0; for (let u = 0; u < 8; u++) t += a[v * 8 + u] * DCT[u * 8 + x]; b[v * 8 + x] = t; }
       for (let y = Math.max(0, -top); y < 8 && top + y < h; y++) for (let x = Math.max(0, -left); x < 8 && left + x < w; x++) { let t = 0; for (let v = 0; v < 8; v++) t += b[v * 8 + x] * DCT[v * 8 + y]; plane[(top + y) * w + left + x] = t; }
     }
+  }
+
+  // A copy of a copy of a copy: every pass copies the page that came out of the one before, a little askew and enlarged, through a lens that
+  // is not quite sharp, to toner that is either there or not. Returns the lightness of the last page, on a grid of fixed size.
+  let latest = {};                                                                        // the last result, as new colours of ink and paper do not change it
+  function copies({ s, source, w, h, adjust, random, seed }) {
+    const key = [w, h, seed, s.passes, ...ADJUST.map(k => s[k])].join();
+    if (latest.source === source && latest.key === key) return latest.result;
+    const small = reduced(source, w, h, 640), { w: gw, h: gh } = small, side = Math.min(gw, gh), BLOCK = Math.max(4, Math.round(side / 28)), bw = Math.ceil(gw / BLOCK), bh = Math.ceil(gh / BLOCK);
+    let page = tones(small, adjust, w, h), next = new Float32Array(gw * gh);
+    const lean = (random() < .5 ? -1 : 1) * (.0015 + .003 * random()), driftX = (random() - .5) * .006 * side, driftY = (random() - .5) * .006 * side;       // this machine always pulls the same way
+    for (let pass = 0; pass < s.passes; pass++) {
+      const near = new Float32Array(bw * bh), count = new Float32Array(bw * bh);
+      for (let y = 0; y < gh; y++) for (let x = 0, b = Math.floor(y / BLOCK) * bw; x < gw; x++) { const i = b + Math.floor(x / BLOCK); near[i] += page[y * gw + x]; count[i]++; }
+      for (let i = 0; i < near.length; i++) near[i] /= count[i];
+      const turn = pass ? lean + (random() - .5) * .003 : 0, grow = pass ? 1 / 1.006 : 1, dx = pass ? driftX + (random() - .5) * .004 * side : 0, dy = pass ? driftY + (random() - .5) * .004 * side : 0;
+      const exposure = pass ? 122 + (random() - .5) * 34 : 112, ox = random() * 256, oy = random() * 256, fine = 960 / side, worn = pass / 9;
+      const shade = near.map((l, i) => {                                                  // what changes slowly over the page: patches, and large dark areas that come out thin and spotted
+        const u = (i % bw) * BLOCK * fine, v = Math.floor(i / bw) * BLOCK * fine;
+        return grainAt(u * .012 + oy, v * .012 + ox) * (12 + 34 * worn) + Math.max(0, 110 - l) * (.22 + .3 * worn);
+      }), oxi = ox | 0, oyi = oy | 0;
+      const from = page, to = next, slow = pass ? shade : near, line = new Float32Array(bw), blot = new Float32Array(gw + 3), step = fine * .17 * 3;
+      for (let y = 0; y < gh; y++) {
+        const by = Math.min(bh - 1, Math.max(0, (y + .5) / BLOCK - .5)), b0 = Math.floor(by), b1 = Math.min(bh - 1, b0 + 1), bf = by - b0, noiseRow = (y + oyi & 255) * NOISE, cy = (y - gh / 2) * grow;
+        for (let i = 0; i < bw; i++) line[i] = slow[b0 * bw + i] * (1 - bf) + slow[b1 * bw + i] * bf;
+        if (pass) for (let i = 0; i < gw / 3 + 1; i++) blot[i] = grainAt(i * step + oy, y * fine * .17 + ox);       // (every third pixel is enough for the larger blots)
+        for (let x = 0; x < gw; x++) {
+          const bx = Math.min(bw - 1, Math.max(0, (x + .5) / BLOCK - .5)), a0 = bx | 0, a1 = a0 + 1 < bw ? a0 + 1 : a0, around = line[a0] + (line[a1] - line[a0]) * (bx - a0);
+          const toner = noise[noiseRow + (x + oxi & 255)] * .67;
+          let t;
+          if (pass) {
+            const cx = (x - gw / 2) * grow, u = cx - cy * turn + dx + gw / 2, v = cy + cx * turn + dy + gh / 2, x0 = Math.floor(u), y0 = Math.floor(v);
+            let l = 255;
+            if (x0 >= 1 && y0 >= 1 && x0 < gw - 2 && y0 < gh - 2) {
+              const i = y0 * gw + x0, a = i - gw, b = i + gw, c = b + gw, fx = u - x0, fy = v - y0;                        // smooth between the pixels, and a little blurred
+              const w0 = 1 - fx, w1 = 2 - fx, w2 = 1 + fx, r0 = (1 - fy) / 16, r1 = (2 - fy) / 16, r2 = (1 + fy) / 16, r3 = fy / 16;
+              l = (from[a - 1] * w0 + from[a] * w1 + from[a + 1] * w2 + from[a + 2] * fx) * r0 + (from[i - 1] * w0 + from[i] * w1 + from[i + 1] * w2 + from[i + 2] * fx) * r1
+                + (from[b - 1] * w0 + from[b] * w1 + from[b + 1] * w2 + from[b + 2] * fx) * r2 + (from[c - 1] * w0 + from[c] * w1 + from[c + 1] * w2 + from[c + 2] * fx) * r3;
+              l *= .86;                                                                   // the paper gets a little greyer, so it catches toner too
+            } else if (u > -2 && v > -2 && u < gw + 1 && v < gh + 1) l = 90;              // the shadow at the edge of the page
+            const third = x / 3 | 0;
+            t = (l + around + toner * (50 + 75 * worn) + (blot[third] + (blot[third + 1] - blot[third]) * (x / 3 - third)) * (22 + 55 * worn) - exposure) * 3.2 + 128;
+          } else {
+            const l = from[y * gw + x];
+            t = (l + (l - around) * 1.1 + (around < 70 ? (70 - around) * .45 : 0) - exposure) * 3.4 + 128 + toner * 95;
+          }
+          to[y * gw + x] = t < 0 ? 0 : t > 255 ? 255 : t;
+        }
+      }
+      for (let n = pass ? Math.round((25 + 110 * worn) * Math.max(gw, gh) / side) : 0; n > 0; n--) {       // specks of dust, and of missing toner
+        const cx = random() * gw, cy = random() * gh, size = side * (.0008 + .0035 * random() ** 3), value = random() < .5 ? 0 : 255;
+        for (let y = Math.max(0, Math.ceil(cy - size)); y <= Math.min(gh - 1, cy + size); y++) {
+          for (let x = Math.max(0, Math.ceil(cx - size)); x <= Math.min(gw - 1, cx + size); x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= size * size) to[y * gw + x] = value;
+        }
+      }
+      [page, next] = [next, page];
+    }
+    const result = { grid: page, w: gw, h: gh };
+    latest = { source, key, result };
+    return result;
   }
 
   // Each of these gets the job (see paint) and returns either a function that changes the pixel in `out`, or a small canvas to be enlarged.
@@ -313,15 +373,16 @@
     const [ax, ay] = angle(45), [cx, cy] = angle(15), [mx, my] = angle(75), [yx, yy] = angle(0);
     const ink = (tone, threshold) => { const v = .5 + (threshold - tone) * sharp; return v < 0 ? 0 : v > 1 ? 1 : v; };
 
-    const special = WORN[effect] && WORN[effect]({ s, source, w, h, short, size, cell, adjust, ink, screen: angle, dots: (tone, x, y) => ink(tone, screenAt(x, y, ax, ay)),
-      dark, second: rgb(s.second), light, random: randomiser(seed) });
+    const job = { s, source, w, h, short, size, cell, adjust, ink, screen: angle, dots: (tone, x, y) => ink(tone, screenAt(x, y, ax, ay)),
+      dark, second: rgb(s.second), light, random: randomiser(seed), seed }, special = WORN[effect] && WORN[effect](job);
     if (special instanceof HTMLCanvasElement) {
       ctx.globalCompositeOperation = 'source-atop'; ctx.drawImage(special, 0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
       return;
     }
 
     let around = null, pixels = null;
-    if (effect === 'copy') {                                                              // the lightness of the surroundings: a copier darkens edges and washes out large dark areas
+    const last = effect === 'copy' && s.passes > 1 ? copies(job) : null, dustX = job.random() * 256, dustY = job.random() * 256;
+    if (effect === 'copy' && !last) {                                                              // the lightness of the surroundings: a copier darkens edges and washes out large dark areas
       const small = reduced(source, w, h, 60 - 45 * size);
       around = { grid: tones(small, adjust, w, h), w: small.w, h: small.h };
     }
@@ -346,7 +407,10 @@
           if (special) { special(out, x, y); d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; continue; }
           let k;                                                                          // how much of the dark ink: 0 paper, 1 ink
           if (effect === 'pixels') k = pixels.grid[Math.min(pixels.h - 1, Math.floor(y / h * pixels.h)) * pixels.w + Math.min(pixels.w - 1, Math.floor(x / w * pixels.w))];
-          else {
+          else if (last) {
+            const v = (between(last.grid, last.w, last.h, (x + .5) / w * last.w - .5, (y + .5) / h * last.h - .5) - 128) * 2.6 + 128;
+            k = 1 - clamp(v) / 255;
+          } else {
             adjust(out, x, y);
             if (effect === 'none') { d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; continue; }
             if (effect === 'comic') {
@@ -363,7 +427,7 @@
             else if (effect === 'steps') k = 1 - Math.min(3, Math.floor(l / 64)) / 3;
             else {                                                                        // photocopy
               const near = between(around.grid, around.w, around.h, (x + .5) / w * around.w - .5, (y + .5) / h * around.h - .5);
-              const n = grainAt(x / speck, y / speck), spot = grainAt(x / speck / 1.7 + 91, y / speck / 1.7 + 37);
+              const n = grainAt(x / speck + dustY, y / speck + dustX), spot = grainAt(x / speck / 1.7 + dustX, y / speck / 1.7 + dustY);
               const v = (l + (l - near) * 1.1 + (near < 70 ? (70 - near) * .45 : 0) - 112) * 3.4 + 128 + n * 95;
               k = 1 - clamp(v) / 255;
               if (spot > 1.02) k = k > .5 ? k * .35 : Math.min(1, k + .75);               // specks of dust and of missing toner
@@ -475,8 +539,8 @@
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     place($('settings'), own ? ADJUST : recipe.controls);
-    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(INKS[kind] || []), ...(WORN_BY[kind] && kind !== 'jpeg' ? ['seed'] : [])]);
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
+      ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && kind !== 'jpeg' ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
   }
