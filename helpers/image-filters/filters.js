@@ -75,10 +75,8 @@
     ['Bad VCR', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']],
     ['Old screen', { effect: 'screen', contrast: 10, colour: 125, brightness: 8 }, ['size:Line size', 'wear:Glow', 'slip:Curve', 'colour', 'brightness']],
     ['Ghost text', { effect: 'text', contrast: 5, size: 18, wear: 60, slip: 45, light: '#fff3dc' }, ['text', 'font', 'size:Text size', 'leading', 'angle', 'wear:Visibility', 'slip:Blur', 'light:Text colour']],
-    ['Mordançage', { effect: 'veils', contrast: 10, size: 30, wear: 45, slip: 40, dark: '#1b1819', light: '#ece7dd' }, ['wear:Torn away', 'slip:Hanging', 'size:Piece size', 'darkness', 'dark', 'light', 'seed']],
     ['Emulsion lift', { effect: 'lifted', size: 30, wear: 50, slip: 40, light: '#f7f4ec' }, ['wear:Wrinkles', 'slip:Wavy edges', 'size:Margin', 'colour', 'brightness', 'light:Paper', 'seed']],
     ['Tarnished', { effect: 'tarnished', contrast: 10, size: 30, wear: 50, slip: 40 }, ['wear:Stains', 'slip:Drips', 'size:Stain size', 'brightness', 'contrast', 'seed']],
-    ['Torn posters', { effect: 'torn', contrast: 8, colour: 110, size: 30, wear: 50, slip: 40, second: '#d63a28', light: '#e2d6be' }, ['wear:Torn away', 'size:Piece size', 'slip:Creases', 'colour', 'second:Poster', 'light:Old paper', 'seed']],
     ['Chemigram', { effect: 'chemical', contrast: 15, size: 30, wear: 50, slip: 40, dark: '#2c2622', light: '#e2cfb2' }, ['wear:Eaten away', 'size:Blot size', 'slip:Distortion', 'darkness', 'dark', 'light', 'seed']],
     ['Gum print', { effect: 'gum', contrast: 5, colour: 130, size: 30, wear: 50, slip: 35, light: '#f4eee0' }, ['wear:Rough edges', 'slip:Misalignment', 'size:Softness', 'colour', 'brightness', 'light:Paper', 'seed']],
     ['Lith print', { effect: 'lith', contrast: 10, size: 25, wear: 50, slip: 45, dark: '#141214', light: '#f4dfc2' }, ['wear:Grit', 'slip:Glow', 'darkness', 'size:Border', 'dark', 'light']],
@@ -86,15 +84,15 @@
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
-    press: TWO, text: ['light:Text colour'], veils: TWO, lifted: ['light:Paper'], torn: ['second:Poster', 'light:Old paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO,
+    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO,
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
   const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
-    veils: 'Piece size', lifted: 'Margin', tarnished: 'Stain size', torn: 'Piece size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides' };      // what the size means to an effect; the others have none
+    lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides' };      // what the size means to an effect; the others have none
   const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility',
-    veils: 'Torn away', lifted: 'Wrinkles', tarnished: 'Stains', torn: 'Torn away', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges' };
+    lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges' };
   const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
-    veils: 'Hanging', lifted: 'Wavy edges', tarnished: 'Drips', torn: 'Creases', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
+    lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   const $ = id => document.getElementById(id);
   const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
@@ -351,23 +349,6 @@
     return canvas;
   }
 
-  // The words on the posters underneath.
-  const SHOUTS = ['LIVE', 'TONIGHT', 'OPEN AIR', 'SALE', 'CIRCUS', 'FREE', 'DISCO', 'FINAL DAYS', 'VOTE', 'CINEMA', 'NOW', 'SATURDAY', 'LOUD', 'ZINE FAIR', 'BINGO', '24 HOURS'];
-  function poster({ w, h, short }, random) {                                              // returns how much of the lettering there is at a place
-    const k = Math.min(1000, short) / short, canvas = document.createElement('canvas'), gw = canvas.width = Math.max(1, Math.round(w * k)), gh = canvas.height = Math.max(1, Math.round(h * k)), sx = gw / (w / short * UNITS), sy = gh / (h / short * UNITS);
-    const ctx = canvas.getContext('2d', { willReadFrequently: true }), wide = gw / sx, high = gh / sy;
-    ctx.scale(sx, sy); ctx.textBaseline = 'alphabetic';
-    for (let y = -20 - 80 * random(), n = 0; y < high && n < 40; n++) {
-      const word = SHOUTS[Math.floor(random() * SHOUTS.length)], size = 170 + 190 * random();
-      ctx.font = `${size}px Anton, Impact, "Arial Narrow", sans-serif`;
-      y += size * .98;
-      for (let x = -random() * 160; x < wide; x += ctx.measureText(word).width + size * .3) ctx.fillText(word, x, y);
-    }
-    const d = ctx.getImageData(0, 0, gw, gh).data, grid = new Float32Array(gw * gh);
-    for (let i = 0; i < grid.length; i++) grid[i] = d[4 * i + 3] / 255;
-    return (x, y) => between(grid, gw, gh, x * sx - .5, y * sy - .5);
-  }
-
   // Each of these gets the job (see paint) and returns either a function that changes the pixel in `out`, or a canvas to be enlarged.
   // The function may have an `over`, which draws on top of the result.
   const WORN = {
@@ -527,32 +508,6 @@
       };
     },
 
-    // Mordançage: the dark parts of a print come off the paper, and hang beside their places in torn veils.
-    * veils(job) {
-      const { s, size, dark, light, random } = job, { one, clouds } = cloudsOf(random), q = .4 + 2 * size, much = s.wear / 100, far = .15 + 2.1 * s.slip / 100, soft = softened(job, 70);
-      const loose = yield* field(job, 320, (x, y) => clouds(x, y, 250 * q, 1) + .2 * clouds(x, y, 50 * q, 2)), torn = yield* field(job, 400, (x, y) => clouds(x, y, 170 * q, 3) + .3 * clouds(x, y, 40 * q, 4));
-      const shiftX = yield* field(job, 200, (x, y) => (26 * clouds(x, y, 170 * q, 5) + 14) * far), shiftY = yield* field(job, 200, (x, y) => (34 * clouds(x, y, 150 * q, 6) - 46) * far);
-      const height = yield* field(job, 400, (x, y) => clouds(x, y, 70, 7) + .6 * clouds(x, y, 26, 8), 2.5), fold = yield* field(job, 400, (x, y) => { const at = height(x, y); return Math.max(-1, Math.min(1, ((height(x + 2, y) - at) * .8 + height(x, y + 2) - at) * 4)); });
-      const from = .42 - .8 * much, gone = (x, y) => much ? rise(.62 - soft(x, y), 0, .24) * rise(loose(x, y), from, from + .03) : 0;
-      const veil = (x, y) => { const u = x + shiftX(x, y), v = y + shiftY(x, y); return u < 0 || v < 0 ? 0 : gone(u, v) * rise(torn(x, y), -.17, -.13); }, shade = yield* field(job, 260, veil, 7);
-      const scale = ramp([[0, dark], [.5, mixed(dark, light, .47)], [1, light]]), bare = mixed(light, [255, 255, 255], .25), tone = v => unit((Math.pow(v, .7) - .05) * 1.15);
-      return yield* page(job, look => (out, x, y) => {
-        look(out, x, y);
-        const tooth = one(x, y, 2.4, 2.4, 20) * .6 + one(x, y, 5, 5, 21) * .5, off = gone(x, y), over = veil(x, y);
-        scale(out, tone(lightness(out)) + tooth * .05);
-        if (off) { const line = 1 - .4 * 4 * off * (1 - off); for (let c = 0; c < 3; c++) out[c] = (out[c] + (bare[c] * (.97 + tooth * .1) - out[c]) * off) * line; }
-        const shadow = 1 - .6 * unit(shade(x - 7, y - 9) - over);
-        for (let c = 0; c < 3; c++) out[c] *= shadow;
-        if (over) {
-          const paper = [out[0], out[1], out[2]], f = fold(x, y);
-          look(out, x + shiftX(x, y), y + shiftY(x, y));
-          scale(out, tone(lightness(out)) * .7 + .12 + (f > 0 ? .42 * f : .12 * f) + tooth * .05);
-          for (let c = 0; c < 3; c++) out[c] = paper[c] + (out[c] - paper[c]) * over * .94;
-          blend(out, dark, .6 * 4 * over * (1 - over));
-        }
-      });
-    },
-
     // Emulsion lift: the thin skin of an instant photo, floated off and laid on paper, with wrinkles and wavy edges.
     * lifted(job) {
       const { s, w, h, short, size, light, random } = job, { one, clouds } = cloudsOf(random), wide = w / short * UNITS, high = h / short * UNITS, wrinkled = s.wear / 100, wave = s.slip / 40, scale = .96 - .53 * size;
@@ -602,39 +557,6 @@
           const fill = ctx.createLinearGradient(0, y, 0, y + length); fill.addColorStop(0, 'rgba(206, 164, 88, 0)'); fill.addColorStop(.25, 'rgba(206, 164, 88, .5)'); fill.addColorStop(1, 'rgba(150, 112, 56, .72)');
           ctx.fillStyle = fill; ctx.fill(); const line = ctx.createLinearGradient(0, y, 0, y + length); line.addColorStop(.1, 'rgba(60, 40, 16, 0)'); line.addColorStop(1, 'rgba(60, 40, 16, .5)'); ctx.strokeStyle = line; ctx.lineWidth = .8; ctx.stroke();
         }
-      });
-    },
-
-    // Torn posters: the picture is the last of several, pasted over each other and ripped off again.
-    * torn(job) {
-      const { s, size, second, light, random } = job, { one, clouds } = cloudsOf(random), q = .4 + 2 * size, ripped = s.wear / 100, creased = s.slip / 40;
-      const first = poster(job, random), next = poster(job, random), BLACK = [34, 32, 34], CORE = [240, 235, 224], GRIME = [90, 76, 60], pale = mixed(second, [255, 250, 225], .85), closeX = random() * 260, closeY = random() * 260;
-      const layer = function* (wide, k, offset) {
-        const f = yield* field(job, 400, (x, y) => clouds(x, y, wide * q, k) + .5 * one(x, y, 60 * q, 300 * q, k + 1) + .07 * clouds(x, y, 30, k + 2) + offset), rim = yield* field(job, 200, (x, y) => .03 + .1 * unit(clouds(x, y, 120, k + 3) + .35)), shade = yield* field(job, 260, (x, y) => rise(f(x, y), 0, .02), 5);
-        return (x, y) => { const v = f(x, y) + .028 * one(x, y, 9, 9, k + 4) + .014 * one(x, y, 3.5, 3.5, k + 5), there = rise(v, 0, .008), wide = rim(x, y); return [there, rise(v, wide, wide + .01), 1 - .55 * unit(shade(x - 3, y - 5) - there)]; };
-      };
-      const top = yield* layer(260, 1, .62 - .82 * ripped), middle = yield* layer(210, 11, .1), low = yield* layer(170, 21, .08);
-      const a = yield* field(job, 300, (x, y) => clouds(x, y, 150, 31)), b = yield* field(job, 400, (x, y) => clouds(x, y, 70, 32)), dirt = yield* field(job, 200, (x, y) => clouds(x, y, 160, 33)), height = yield* field(job, 800, (x, y) => creased ? unit(ridge(a(x, y), .03) * rise(dirt(x, y), -.05, .3) + .6 * ridge(b(x, y), .025) * rise(-dirt(x, y), .05, .35)) : 0, 1.4);
-      const direction = angle => [Math.cos(angle * Math.PI / 180) / 7, Math.sin(angle * Math.PI / 180) / 7], screens = [15, 75, 0].map(direction), paper = [.96, .94, .84];
-      return yield* page(job, look => (out, x, y) => {
-        const tooth = one(x, y, 2.4, 2.4, 40) * .6 + one(x, y, 5, 5, 41) * .5, [t1, t2, t3] = top(x, y), core = CORE.map(v => v * (1 + tooth * .16)), here = [0, 0, 0];
-        if (t2 < 1) {
-          const put = ([there, whole, shade], colour) => { for (let c = 0; c < 3; c++) { const under = out[c] * shade, edge = under + (core[c] - under) * there; out[c] = edge + (colour[c] - edge) * whole; } };
-          const l1 = first(x, y), l2 = next(x, y);
-          for (let c = 0; c < 3; c++) { out[c] = light[c] + (BLACK[c] - light[c]) * l1; here[c] = second[c] + (pale[c] - second[c]) * l2; }
-          put(low(x, y), here);
-          const dots = middle(x, y);
-          if (dots[1]) { look(here, x * .42 + closeX, y * .42 + closeY); for (let c = 0; c < 3; c++) here[c] = 255 * paper[c] * rise(1.1 * Math.pow(here[c] / 255, .75) - .9 * screenAt(x, y, ...screens[c]) - .02, -.16, .16); }
-          put(dots, here);
-          for (let c = 0; c < 3; c++) { const under = out[c] * t3; out[c] = under + (core[c] - under) * t1; }
-        }
-        if (t2) { look(here, x, y); for (let c = 0; c < 3; c++) out[c] += (here[c] * .95 + 10 - out[c]) * t2; }
-        const up = height(x, y), crease = 1 + Math.max(-.35, Math.min(.35, creased * 1.7 * (height(x + 1, y) + height(x, y + 1) - 2 * up)));
-        for (let c = 0; c < 3; c++) out[c] *= crease;
-        const old = dirt(x, y);
-        blend(out, GRIME, .35 * rise(old, .25, .7));
-        const chip = rise(one(x, y, 1.9, 1.9, 42) + .5 * one(x, y, 5, 5, 43) + .35 * old, .62, .74);
-        if (chip) blend(out, core, chip * .8);
       });
     },
 
@@ -702,32 +624,43 @@
 
     // Wet plate: glass coated by hand. It hardly sees red, is only sharp in the middle, and the coating is coming off at the edges.
     * plate(job) {
-      const { s, w, h, short, size, random } = job, { one, clouds } = cloudsOf(random), wide = w / short * UNITS, high = h / short * UNITS, broken = s.wear / 50, dirty = s.slip / 40, blur = Math.sqrt(size / .3), soft = softened(job, 170 / (.3 + .7 * blur)), next = randomiser(random() * 1e9);
+      const { s, w, h, short, size, random } = job, { one, clouds } = cloudsOf(random), wide = w / short * UNITS, high = h / short * UNITS, broken = s.wear / 50, dirty = s.slip / 100, blur = Math.sqrt(size / .3), soft = softened(job, 170 / (.3 + .7 * blur)), next = randomiser(random() * 1e9);
       const lean = (next() - .5) * .9 + (next() < .5 ? 0 : Math.PI / 2), leanX = Math.cos(lean), leanY = Math.sin(lean);          // the way the coating ran off the glass
-      const swirl = yield* field(job, 200, (x, y) => clouds(x, y, 260, 1)), flow = yield* field(job, 400, (x, y) => { const u = x * leanX + y * leanY + 14 * swirl(x, y), v = y * leanX - x * leanY; return .6 * one(u, v, 26, 700, 2) + .3 * one(u, v, 9, 420, 3); }), rough = yield* field(job, 400, (x, y) => broken * (34 * clouds(x, y, 150, 4) + 12 * clouds(x, y, 26, 5))), milk = yield* field(job, 200, (x, y) => clouds(x, y, 120, 6)), chips = yield* field(job, 400, (x, y) => broken * (70 * clouds(x, y, 90, 7) + 24 * clouds(x, y, 22, 8)));
+      const swirl = yield* field(job, 200, (x, y) => clouds(x, y, 260, 1)), flow = yield* field(job, 400, (x, y) => { const u = x * leanX + y * leanY + 14 * swirl(x, y), v = y * leanX - x * leanY; return .55 * one(u, v, 44, 900, 2) + .4 * one(u, v, 17, 620, 3) + .25 * one(u, v, 6, 380, 11); }), rough = yield* field(job, 400, (x, y) => broken * (34 * clouds(x, y, 150, 4) + 12 * clouds(x, y, 26, 5))), milk = yield* field(job, 200, (x, y) => clouds(x, y, 120, 6)), chips = yield* field(job, 400, (x, y) => broken * (70 * clouds(x, y, 90, 7) + 24 * clouds(x, y, 22, 8)));
       const turned = next() * 4 | 0, corner = n => [n === 0 || n === 3 ? 0 : wide, n < 2 ? 0 : high], corners = [[...corner(turned), 130 * broken + 50 * next() * broken], [...corner(turned + 2 & 3), 60 * broken * next() + 20 * broken]];
       const silver = ramp([[0, [17, 14, 13]], [.3, [62, 55, 50]], [.65, [150, 140, 128]], [1, [232, 224, 208]]]), amber = ramp([[0, [30, 20, 12]], [1, [214, 190, 150]]]), GLASS = [9, 8, 8], other = [0, 0, 0];
+      const bare = (x, y) => {                                                            // where the coating is gone
+        if (!broken) return 0;
+        let glass = 1 - rise(Math.min(x, y, wide - x, high - y) + rough(x, y), 16, 20);
+        for (const [cx, cy, far] of corners) glass = Math.max(glass, 1 - rise(Math.hypot(x - cx, (y - cy) * .9) + chips(x, y), far, far + 4));
+        return glass;
+      };
       return yield* page(job, look => (out, x, y) => {
         look(out, x, y);
         const r = Math.hypot((x / wide - .5), (y / high - .48)), away = rise(r, .22, .62) * Math.min(1, blur), sw = swirl(x, y), d = Math.min(x, y, wide - x, high - y) + rough(x, y);
         let g = (.06 * out[0] + .34 * out[1] + .6 * out[2]) / 255;
         g += (soft(x, y) - g) * away;
         g = unit(Math.pow(g, .72) * 1.12 - .04) * (1 - .45 * rise(r, .35, .75));
-        g = g * (1 + .3 * dirty * flow(x, y)) + .05 * dirty * rise(sw, .05, .5);
-        let glass = 0;
+        const run = dirty * flow(x, y);                                                   // seen in the lights as well as in the shadows
+        g = g * (1 + .95 * run) + .16 * Math.max(0, run) + .07 * dirty * rise(sw, -.05, .5);
         if (broken) {
           g = g * (1 - .5 * ridge(d - 20, 10)) + .65 * ridge(d - 32, 7) * rise(milk(x, y), -.05, .3);
-          glass = 1 - rise(d, 16, 20);
-          for (const [cx, cy, far] of corners) { const at = Math.hypot(x - cx, (y - cy) * .9) + chips(x, y); glass = Math.max(glass, 1 - rise(at, far, far + 4)); g += .55 * ridge(at - far - 8, 5); }
+          for (const [cx, cy, far] of corners) g += .55 * ridge(Math.hypot(x - cx, (y - cy) * .9) + chips(x, y) - far - 8, 5);
         }
-        g += .5 * rise(one(x, y, 2.2, 2.2, 9) + .6 * one(x, y, 6, 6, 10), .98 - .32 * Math.min(1.6, dirty), 1.06 - .32 * Math.min(1.6, dirty));
-        silver(out, g); amber(other, g); blend(out, other, .5 * rise(sw, .1, .5)); blend(out, GLASS, glass);
-      }, ctx => {
+        silver(out, g); amber(other, g); blend(out, other, .5 * rise(sw, .1, .5)); blend(out, GLASS, bare(x, y));
+      }, ctx => {                                                                         // dust that fell on the wet coating; a few grains have left a faint trail, like a comet
+        const SPECKS = 1100, down = leanX * leanX > leanY * leanY ? [-leanY, leanX] : [leanY, -leanX];
         ctx.lineCap = 'round';
-        for (let i = 0; i < 40; i++) {
-          const x = next() * wide, y = next() * high, way = next() * 6.3, length = 20 + 130 * next(), alpha = .2 + .45 * next();
-          if (i >= dirty * 16) continue;
-          ctx.strokeStyle = `rgba(225, 216, 200, ${alpha})`; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(way) * length, y + Math.sin(way) * length); ctx.stroke();
+        for (let i = 0; i < SPECKS; i++) {                                                // every grain is made up, also those not shown, so that the others stay where they are
+          const x = next() * wide, y = next() * high, size = .4 + .7 * next() + 2.4 * next() ** 8, tone = next(), strong = .25 + .6 * next(), turn = next() * 6.3, flat = .5 + .5 * next(), tail = next(), far = 14 + 60 * next();
+          if (i >= dirty * SPECKS || bare(x, y) > .2) continue;
+          const colour = tone < .8 ? '236, 228, 210' : '14, 11, 10';
+          if (tail < .014) {
+            const [tx, ty] = [x + down[0] * far, y + down[1] * far], trail = ctx.createLinearGradient(x, y, tx, ty), wing = size * .7;
+            trail.addColorStop(0, `rgba(${colour}, ${strong * .32})`); trail.addColorStop(1, `rgba(${colour}, 0)`);
+            ctx.fillStyle = trail; ctx.beginPath(); ctx.moveTo(x - down[1] * wing, y + down[0] * wing); ctx.lineTo(tx, ty); ctx.lineTo(x + down[1] * wing, y - down[0] * wing); ctx.fill();
+          }
+          ctx.fillStyle = `rgba(${colour}, ${strong})`; ctx.beginPath(); ctx.ellipse(x, y, size, size * flat, turn, 0, 7); ctx.fill();
         }
       });
     },
@@ -1014,7 +947,6 @@
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
     $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = true;
-    if (recipe.values.effect === 'torn') fetchFont('headline', () => tool.update());
     if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => tool.update());
     $('customise').hidden = own;
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
@@ -1026,7 +958,7 @@
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
   }
 
-  const SLOW = ['veils', 'lifted', 'tarnished', 'torn', 'chemical', 'gum', 'lith', 'plate'];
+  const SLOW = ['lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate'];
   let settled = true, settling = 0;                                                       // these are drawn roughly at first, and well as soon as the controls are left alone
   function update() {
     const { values } = recipe;
