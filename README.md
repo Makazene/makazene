@@ -40,21 +40,6 @@ Download the files (**Code → Download ZIP** on GitHub), unzip them and open `i
 - **Publishing:** GitHub Pages publishes everything on the `main` branch to makazene.com, usually within a few minutes.
 - **Domain:** keep the `CNAME` file. It links the site to makazene.com.
 
-### If you change a preview script
-
-**Create shareable zine**, in the menu of the zine templates, downloads a zine as a single web page that works on its own. For most formats, that page needs its own copy of the preview code, and the copies are kept in `makers/js/viewer-sources.js`.
-
-That file doesn't update by itself. If you edit one of the originals below and not the copy, the preview on the site changes, but newly downloaded zines keep using the old code. Nothing shows an error.
-
-The originals are:
-
-- `makers/css/preview.css`
-- In `makers/js/`: `preview.js`, `foldin-view.js`, `sixteen-view.js`, `thirtytwo-view.js`, `cube-view.js`, `carousel-model.js`, `doubling-view.js` and `spiral-view.js`
-
-After changing any of them, remake `viewer-sources.js` and publish it together with your change. Don't edit it by hand. Claude does this, and updates the `?v=` version codes in the pages, when it publishes a change. The command is in [CLAUDE.md](CLAUDE.md) if you need to run it yourself.
-
-Zines that people have already downloaded never change.
-
 ## Credits
 
 - [pdf-lib](https://github.com/Hopding/pdf-lib) creates the PDFs.
