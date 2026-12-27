@@ -82,7 +82,7 @@
     ['Two inks', { effect: 'duotone', contrast: 15, dark: '#1f2a5c', light: '#f6dfc4' }, ['dark', 'light', 'contrast']],
     ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
     ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }, ['size:Dot size', 'colour', 'brightness']],
-    ['Halftone', { effect: 'shapes', contrast: 20, brightness: 8, colour: 140, shape: 'hexagon', light: '#f6efe0' }, ['shape', 'size:Shape size', 'angle', 'apart', 'full', 'brightness', 'contrast', 'dark', 'light']],
+    ['Halftone', { effect: 'shapes', contrast: 20, brightness: 8, colour: 140, shape: 'hexagon', apart: true, light: '#f6efe0' }, ['shape', 'size:Shape size', 'angle', 'apart', 'full', 'brightness', 'contrast', 'dark', 'light']],
     ['Riso', { effect: 'dots', contrast: 25, grain: 30, size: 20, dark: '#d8352a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'grain']],
     ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }, ['dark', 'light', 'brightness', 'contrast']],
     ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
