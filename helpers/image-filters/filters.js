@@ -1096,6 +1096,14 @@
     reach = best; per = bestPer;
   };
   const TALL = Math.sqrt(3) / 2, ARM = 1 / Math.sqrt(5), POINT = .69;
+  const inHexagons = measure => (u, v) => {
+    let best = 9, x = 0, y = 0;
+    for (let row = Math.floor(v / TALL), n = 0; n < 2; n++, row++) {                      // the nearest middle is in the row above or below
+      const off = row & 1 ? .5 : 0, mid = Math.round(u - off) + off, dx = u - mid, dy = v - row * TALL, far = dx * dx + dy * dy;
+      if (far < best) { best = far; x = dx; y = dy; midU = mid; midV = row * TALL; }
+    }
+    measure(x, y);
+  };
   const SHAPES = {
     circle: inSquares((x, y) => { reach = Math.sqrt(x * x + y * y); }),
     square: inSquares((x, y) => { reach = Math.max(Math.abs(x), Math.abs(y)); }),
@@ -1104,14 +1112,8 @@
     cross: inSquares(crossed),
     crosses: packed(2 * ARM, ARM, -ARM, 2 * ARM, .75, crossed),
     lines: (u, v) => { midU = u; midV = Math.floor(v) + .5; reach = Math.abs(v - midV); },
-    hexagon: (u, v) => {
-      let best = 9, x = 0, y = 0;
-      for (let row = Math.floor(v / TALL), n = 0; n < 2; n++, row++) {                    // the nearest middle is in the row above or below
-        const off = row & 1 ? .5 : 0, mid = Math.round(u - off) + off, dx = u - mid, dy = v - row * TALL, far = dx * dx + dy * dy;
-        if (far < best) { best = far; x = Math.abs(dx); y = Math.abs(dy); midU = mid; midV = row * TALL; }
-      }
-      reach = Math.max(x, x / 2 + y * TALL);
-    },
+    hexagon: inHexagons((x, y) => { x = Math.abs(x); reach = Math.max(x, x / 2 + Math.abs(y) * TALL); }),
+    dense: inHexagons((x, y) => { reach = Math.sqrt(x * x + y * y); }),                   // circles, each with six others around it
     triangle: (u, v) => {                                                                 // point up and point down by turns
       const side = 1.45, high = side * TALL, row = Math.floor(v / high), down = v / high - row, off = row & 1 ? .5 : 0, at = u / side + off, n = Math.floor(at), up = Math.abs(at - n - .5) <= down / 2;
       const mid = up ? n + .5 : at - n < .5 ? n : n + 1, level = up ? 2 / 3 : 1 / 3, y = (down - level) * (up ? high : -high);
@@ -1127,7 +1129,7 @@
     }))
   };
   const APART = { cross: 'crosses', star: 'stars', diamond: 'square' };                   // other patterns that leave less paper when the shapes are kept apart (diamonds are squares, turned)
-  const HEXAGONAL = ['hexagon', 'triangle', 'star', 'heart'];                             // (their patterns look the same again after 60 degrees, those of the others after 90)
+  const HEXAGONAL = ['hexagon', 'dense', 'triangle', 'star', 'heart'];                             // (their patterns look the same again after 60 degrees, those of the others after 90)
 
   // How large a shape must be to cover a given part of the paper, from 0 to 256. With a `space` between them the shapes stop growing before they
   // touch, and all the tones are made with the sizes up to there; `most` is how much of the paper the largest ones cover.
