@@ -47,7 +47,7 @@
     })).then(ready);
   }
 
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', shape: 'circle', full: false, frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // ---------- films ----------
   // In the style of well-known films: set by eye, from descriptions of them and next to other people's versions. contrast: 0 is as it was. black and white: the darkest and the lightest
   // tone. bright: how much the middle tones are lifted. colour: 1 is as it was. hues: [which hue in degrees, how wide, turned by, stronger, lighter].
@@ -82,6 +82,7 @@
     ['Two inks', { effect: 'duotone', contrast: 15, dark: '#1f2a5c', light: '#f6dfc4' }, ['dark', 'light', 'contrast']],
     ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
     ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }, ['size:Dot size', 'colour', 'brightness']],
+    ['Halftone', { effect: 'shapes', contrast: 20, brightness: 8, colour: 140, shape: 'hexagon', light: '#f6efe0' }, ['shape', 'size:Shape size', 'angle', 'full', 'brightness', 'contrast', 'dark', 'light']],
     ['Riso', { effect: 'dots', contrast: 25, grain: 30, size: 20, dark: '#d8352a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'grain']],
     ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }, ['dark', 'light', 'brightness', 'contrast']],
     ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
@@ -112,10 +113,10 @@
     ['Text characters', { effect: 'letters', contrast: 5, size: 32, text: '', dark: '#061008', light: '#5aff82' }, ['size:Letter size', 'brightness', 'contrast', 'light:Letters', 'dark:Background', 'text']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
-  const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
+  const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, shapes: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
     press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'], border: ['light:Frame colour'],
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
-  const SIZED = { dots: 'Dot size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
+  const SIZED = { dots: 'Dot size', shapes: 'Shape size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
     lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides', engraved: 'Line spacing',
     bright: 'Pixel size', muted: 'Pixel size', pocket: 'Pixel size', pc: 'Pixel size', teletext: 'Block size', letters: 'Letter size' };      // what the size means to an effect; the others have none
@@ -170,6 +171,18 @@
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);              // see-through parts count as white here
     ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
     return { canvas, w: canvas.width, h: canvas.height, data: ctx.getImageData(0, 0, canvas.width, canvas.height).data };
+  }
+
+  // The same for a very small copy, evenly averaged: a browser does that roughly, and not the same for the preview as for the file.
+  function averaged(source, w, h, across) {
+    const from = reduced(source, w, h, across * Math.max(2, Math.min(8, 900 / across))), k = Math.min(1, across / Math.min(from.w, from.h)), gw = Math.max(1, Math.round(from.w * k)), gh = Math.max(1, Math.round(from.h * k));
+    const sums = new Float32Array(4 * gw * gh), data = new Uint8ClampedArray(4 * gw * gh);
+    for (let y = 0, i = 0; y < from.h; y++) {
+      const row = Math.floor((y + .5) / from.h * gh) * gw;
+      for (let x = 0; x < from.w; x++, i += 4) { const at = 4 * (row + Math.floor((x + .5) / from.w * gw)); for (let c = 0; c < 3; c++) sums[at + c] += from.data[i + c]; sums[at + 3]++; }
+    }
+    for (let i = 0; i < data.length; i++) data[i] = i % 4 === 3 ? 255 : sums[i] / sums[i | 3];
+    return { w: gw, h: gh, data };
   }
 
   function tones(small, adjust, w, h) {                                                   // the adjusted lightness of a small copy
@@ -1048,6 +1061,104 @@
   }
   for (const effect of Object.keys(FILMS)) WORN[effect] = filmed;
 
+  // ---------- halftone in shapes ----------
+  // Each shape is a function of a place on the pattern (the shapes are about 1 apart). It finds the middle of the shape there, and how large
+  // that shape must be to reach the place; `per` is how far its outline moves when it grows by 1.
+  let midU = 0, midV = 0, reach = 0, per = 1;
+  const inSquares = measure => (u, v) => { midU = Math.floor(u) + .5; midV = Math.floor(v) + .5; measure(u - midU, v - midV); };
+  const inRows = (wide, high, measure) => (u, v) => {                                     // every other row half a shape further
+    const row = Math.floor(v / high), off = row & 1 ? .5 : 0;
+    midU = (Math.floor(u / wide + off) + .5 - off) * wide; midV = (row + .5) * high;
+    measure(u - midU, v - midV);
+  };
+  const outline = radius => {                                                             // any outline, as its distance from the middle in each direction
+    const table = Float32Array.from({ length: 2049 }, (_, i) => radius(i / 2048 * 2 * Math.PI));
+    return (x, y) => { per = table[Math.round((Math.atan2(y, x) / (2 * Math.PI) + 1) * 2048) & 2047]; reach = Math.sqrt(x * x + y * y) / per; };
+  };
+  const TALL = Math.sqrt(3) / 2;
+  const SHAPES = {
+    circle: inSquares((x, y) => { reach = Math.sqrt(x * x + y * y); }),
+    square: inSquares((x, y) => { reach = Math.max(Math.abs(x), Math.abs(y)); }),
+    diamond: inSquares((x, y) => { reach = Math.abs(x) + Math.abs(y); per = Math.SQRT1_2; }),
+    ring: inSquares((x, y) => { reach = Math.abs(Math.sqrt(x * x + y * y) - .3); }),
+    cross: inSquares((x, y) => {
+      const a = Math.abs(x), b = Math.abs(y), long = Math.max(a, b), thick = 3 * Math.min(a, b);
+      if (thick > long) { reach = thick; per = 1 / 3; } else { reach = long; per = 1; }
+    }),
+    lines: (u, v) => { midU = u; midV = Math.floor(v) + .5; reach = Math.abs(v - midV); },
+    hexagon: (u, v) => {
+      let best = 9, x = 0, y = 0;
+      for (let row = Math.floor(v / TALL), n = 0; n < 2; n++, row++) {                    // the nearest middle is in the row above or below
+        const off = row & 1 ? .5 : 0, mid = Math.round(u - off) + off, dx = u - mid, dy = v - row * TALL, far = dx * dx + dy * dy;
+        if (far < best) { best = far; x = Math.abs(dx); y = Math.abs(dy); midU = mid; midV = row * TALL; }
+      }
+      reach = Math.max(x, x / 2 + y * TALL);
+    },
+    triangle: (u, v) => {                                                                 // point up and point down by turns
+      const side = 1.45, high = side * TALL, row = Math.floor(v / high), down = v / high - row, off = row & 1 ? .5 : 0, at = u / side + off, n = Math.floor(at), up = Math.abs(at - n - .5) <= down / 2;
+      const mid = up ? n + .5 : at - n < .5 ? n : n + 1, level = up ? 2 / 3 : 1 / 3, y = (down - level) * (up ? high : -high);
+      reach = Math.max(y, Math.abs(at - mid) * side * TALL - y / 2);
+      midU = (mid - off) * side; midV = (row + level) * high;
+    },
+    star: inRows(1.08, 1, outline(angle => {
+      const tip = Math.PI / 5, p = Math.abs(((angle + Math.PI / 2) / (2 * tip) + .5) % 1 - .5) * 2 * tip, ex = .43 * Math.cos(tip) - 1, ey = .43 * Math.sin(tip);
+      return ey / (Math.cos(p) * ey - Math.sin(p) * ex);
+    })),
+    heart: inRows(1.2, 1.1, outline(angle => {
+      let from = 0, to = 2;
+      for (let n = 0; n < 24; n++) { const r = (from + to) / 2, x = r * Math.cos(angle), y = .12 - r * Math.sin(angle); if ((x * x + y * y - 1) ** 3 < x * x * y ** 3) from = r; else to = r; }
+      return from;
+    }))
+  };
+  const HEXAGONAL = ['hexagon', 'triangle', 'star', 'heart'];                             // (their patterns look the same again after 60 degrees, those of the others after 90)
+
+  // How large a shape must be to cover a given part of the paper, from 0 to 256.
+  const sizesOf = {};
+  function sizes(name) {
+    if (sizesOf[name]) return sizesOf[name];
+    const all = Float32Array.from({ length: 30000 }, (_, i) => { SHAPES[name](i * .7548776662 % 1 * 87, i * .5698402910 % 1 * 190.5); return reach; }).sort();
+    return sizesOf[name] = Float32Array.from({ length: 257 }, (_, i) => i < 3 ? -9 : i > 252 ? 9 : all[Math.floor(i / 256 * all.length)]);      // (no specks in white, no pinholes in solid ink)
+  }
+
+  // Every shape has the size that suits the tone in its middle. With full colour there are four patterns, turned so that they do not clash.
+  WORN.shapes = ({ s, source, w, h, short, size, adjust, dark, light }) => {
+    const gap = Math.max(2, short * (.006 + .07 * size)), shape = SHAPES[s.shape], fit = sizes(s.shape), small = averaged(source, w, h, Math.max(2, short / gap * 1.3)), { w: gw, h: gh } = small, six = HEXAGONAL.includes(s.shape);
+    const lift = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** (s.full ? .55 : .6));           // (lighter, or the shapes would run together in most of a picture)
+    const scale = s.draft ? Math.min(1, (s.full ? 380 : 560) / short) : 1;                // while a slider moves: fewer pixels, enlarged
+    const rough = pixel => {
+      const canvas = document.createElement('canvas'), across = canvas.width = Math.max(1, Math.round(w * scale)), down = canvas.height = Math.max(1, Math.round(h * scale)), ctx = canvas.getContext('2d'), image = ctx.createImageData(across, down), d = image.data, out = [0, 0, 0];
+      for (let y = 0, i = 0; y < down; y++) for (let x = 0; x < across; x++, i += 4) { pixel(out, (x + .5) / scale - .5, (y + .5) / scale - .5); d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; d[i + 3] = 255; }
+      ctx.putImageData(image, 0, 0);
+      return canvas;
+    };
+    const finish = pixel => scale < 1 ? rough(pixel) : pixel;
+    const pattern = (grid, degrees) => {                                                  // grid: how much ink, 0 to 1
+      const turn = (degrees + s.angle) * Math.PI / 180, cos = Math.cos(turn) / gap, sin = Math.sin(turn) / gap, back = gap * gap;
+      let lastU = NaN, lastV = NaN, large = 0;
+      return (x, y) => {
+        x += .5 - w / 2; y += .5 - h / 2;
+        per = 1;
+        shape(x * cos + y * sin, y * cos - x * sin);
+        if (midU !== lastU || midV !== lastV) {
+          lastU = midU; lastV = midV;
+          large = fit[Math.round(unit(between(grid, gw, gh, ((midU * cos - midV * sin) * back / w + .5) * gw - .5, ((midU * sin + midV * cos) * back / h + .5) * gh - .5)) * 256)];
+        }
+        const k = (large - reach) * per * gap * scale + .5;
+        return k < 0 ? 0 : k > 1 ? 1 : k;
+      };
+    };
+    if (!s.full) {
+      const print = pattern(tones(small, adjust, w, h).map(l => 1 - lift[Math.round(l)]), s.shape === 'circle' || s.shape === 'ring' ? 45 : 0);
+      return finish((out, x, y) => { const k = print(x, y); for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * k; });
+    }
+    const planes = adjusted(small, adjust, w, h).map(plane => plane.map(v => 1 - lift[Math.round(v)])), under = planes[0].map((c, i) => Math.min(c, planes[1][i], planes[2][i]) ** 2);
+    const [cyan, magenta, yellow] = planes.map((plane, n) => pattern(plane.map((v, i) => v - under[i] * .6), (six ? [15, -15, 0] : [15, 75, 0])[n])), black = pattern(under, six ? 30 : 45);
+    return finish((out, x, y) => {
+      const c = cyan(x, y), m = magenta(x, y), e = yellow(x, y), k = 1 - .88 * black(x, y);
+      out[0] = light[0] * (1 - c) * (1 - .1 * m) * k; out[1] = light[1] * (1 - .36 * c) * (1 - .95 * m) * (1 - .1 * e) * k; out[2] = light[2] * (1 - .08 * c) * (1 - .45 * m) * (1 - .95 * e) * k;
+    });
+  };
+
   // Reads the picture from one new canvas and puts the result on another, `ctx`. Chrome on some phones filtered its own result again, more
   // strongly each time, when one canvas was used for both, or for the next picture as well.
   function* paint(ctx, source, w, h, s, seed) {
@@ -1221,7 +1332,7 @@
   const GROUPS = {
     Photo: ['Black & white', 'Noir', 'Old photo', 'Vignette', 'Frame'],
     Film: Object.values(FILMS).map(film => film.name),
-    Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Stamp', 'Letterpress', 'Engraving'],
+    Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Halftone', 'Stamp', 'Letterpress', 'Engraving'],
     Darkroom: ['Ghost text', 'Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram', 'Tarnished'],
     Worn: ['Photocopy', 'Fax', 'Carbon copy', 'Worn riso', 'Misprint'],
     Screens: ['Pixels', 'Game Boy Camera', 'Sinclair Spectrum', 'Commodore 64', 'Old PC', 'Teletext', 'Text characters', 'Old screen', 'Bad VCR', 'Saved too often']
@@ -1297,7 +1408,7 @@
       if (name === 'seed') {
         $('shuffle').hidden = false;
         box.append($('shuffle'));
-      } else if (['text', 'font', 'lens', 'frame', 'border'].includes(name)) {
+      } else if (['text', 'font', 'lens', 'shape', 'full', 'frame', 'border'].includes(name)) {
         $(`${name}-row`).hidden = false;
         box.append($(`${name}-row`));
       } else if (inks.some(i => i.name === name)) {
@@ -1319,16 +1430,18 @@
     const own = recipe === OWN, { effect: kind } = recipe.values;
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
-    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
+    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('shape-row').hidden = $('full-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
     if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => { finished = new WeakMap(); tool.update(); });
     $('text').placeholder = kind === 'letters' ? 'Type here to make the picture out of your own words. Leave it empty for symbols.' : '';
     $('swap-inks').textContent = kind === 'letters' ? 'Swap colours' : 'Swap ink and paper';
     $('customise').hidden = own;
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
-    place($('settings'), own ? ADJUST : recipe.controls);
-    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+    // (printed in full colour, there is no ink to choose, and the strength of the colours matters)
+    const full = kind === 'shapes' && recipe.values.full, fitting = controls => full ? controls.map(name => name === 'dark' ? 'colour' : name) : controls;
+    place($('settings'), own ? ADJUST : fitting(recipe.controls));
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', 'full'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
@@ -1365,7 +1478,7 @@
     $(applied.length ? 'take-back' : 'looks-label').focus({ preventScroll: true });
   }
 
-  const SLOW = ['lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved', ...Object.keys(FILMS).filter(effect => !FILMS[effect].mix)];
+  const SLOW = ['shapes', 'lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved', ...Object.keys(FILMS).filter(effect => !FILMS[effect].mix)];
   let settled = true, settling = 0;                                                       // these are drawn roughly at first, and well as soon as the controls are left alone
   function update() {
     const { values } = recipe;
@@ -1374,7 +1487,7 @@
     settling = setTimeout(() => { settled = true; if (SLOW.includes(recipe.values.effect)) tool.update(); }, 180);
     for (const { name, input, output } of sliders) { const value = name === 'darkness' ? 0 - values.brightness : values[name]; input.value = value; output.textContent = value; }
     effect.value = values.effect;
-    $('font').value = values.font; $('lens').value = values.lens; $('frame').checked = values.frame;
+    $('font').value = values.font; $('lens').value = values.lens; $('shape').value = values.shape; $('full').checked = values.full; $('frame').checked = values.frame;
     for (const button of widths) button.setAttribute('aria-pressed', String(Number(button.dataset.width) === values.border));
     $('border-slider').value = values.border;                                             // (stops at its end for a larger width typed in the box)
     if (document.activeElement !== $('border-number')) { $('border-number').value = values.border; $('border-number').setAttribute('aria-invalid', 'false'); }
@@ -1398,6 +1511,8 @@
   effect.addEventListener('change', () => { recipe.values.effect = effect.value; if (FILMS[effect.value]) Object.assign(recipe.values, { wear: 100, slip: 50 }); arrange(); update(); });
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
   $('lens').addEventListener('change', () => { recipe.values.lens = $('lens').value; update(); });
+  $('shape').addEventListener('change', () => { recipe.values.shape = $('shape').value; update(); });
+  $('full').addEventListener('change', () => { recipe.values.full = $('full').checked; arrange(); update(); });
   $('frame').addEventListener('change', () => { recipe.values.frame = $('frame').checked; update(); });
   $('apply').addEventListener('click', apply);
   $('take-back').addEventListener('click', takeBack);
