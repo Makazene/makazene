@@ -83,7 +83,7 @@
     ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
     ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }, ['size:Dot size', 'colour', 'brightness']],
     ['Halftone', { effect: 'shapes', contrast: 20, brightness: 8, colour: 140, shape: 'hexagon', apart: true, light: '#f6efe0' }, ['shape', 'size:Shape size', 'angle', 'apart', 'full', 'brightness', 'contrast', 'dark', 'light']],
-    ['Photo mosaic', { effect: 'mosaic', contrast: 25, brightness: 5, size: 40, wear: 75, dark: '#1b2a63', light: '#ffe3b8' }, ['dark', 'light', 'size:Photo size', 'wear:Visibility', 'brightness', 'contrast']],
+    ['Photo mosaic', { effect: 'mosaic', contrast: 25, brightness: 5, size: 40, wear: 75, colour: 130, dark: '#1b2a63', light: '#ffffff' }, ['full', 'dark', 'light', 'size:Photo size', 'wear:Visibility', 'brightness', 'contrast']],
     ['Riso', { effect: 'dots', contrast: 25, grain: 30, size: 20, dark: '#d8352a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'grain']],
     ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }, ['dark', 'light', 'brightness', 'contrast']],
     ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
@@ -1291,19 +1291,48 @@
   };
 
   // The picture made of small copies of itself. Each copy takes the place of one large pixel: it is made darker or lighter as a whole until it is
-  // as light as that part of the picture, on average, and coloured from the dark colour to the light one.
+  // as light as that part of the picture, on average, and coloured from the dark colour to the light one; or in the colour of that part and the light one.
   WORN.mosaic = ({ s, source, w, h, short, size, adjust, dark, light }) => {
-    const across = Math.round(110 * (8 / 110) ** size), wide = w / across, high = h / across;
+    const across = Math.round(110 * (8 / 110) ** size), wide = w / across, high = h / across, STEPS = 24;
     const large = averaged(source, w, h, 4 * across), tone = tones(large, adjust, w, h), cells = new Float32Array(across * across), count = new Float32Array(across * across);
-    for (let i = 0; i < tone.length; i++) { const at = Math.floor((Math.floor(i / large.w) + .5) / large.h * across) * across + Math.floor((i % large.w + .5) / large.w * across); cells[at] += tone[i]; count[at]++; }
+    const cellOf = i => Math.floor((Math.floor(i / large.w) + .5) / large.h * across) * across + Math.floor((i % large.w + .5) / large.w * across);
+    for (let i = 0; i < tone.length; i++) { const cell = cellOf(i); cells[cell] += tone[i]; count[cell]++; }
     // One small copy, with its tones stretched from black to white so that there is something to see in it.
     const copy = averaged(source, w, h, Math.max(2, short / across)), tile = tones(copy, adjust, w, h), order = tile.slice().sort(), low = order[Math.floor(order.length * .02)], span = Math.max(1, order[Math.floor(order.length * .98)] - low);
     for (let i = 0; i < tile.length; i++) tile[i] = unit((tile[i] - low) / span);
     const mean = Math.min(.95, Math.max(.05, tile.reduce((sum, v) => sum + v, 0) / tile.length)), strength = s.wear / 100;
+    const place = (x, y) => {                                                             // which copy a pixel is in, and what it shows there
+      const u = (x + .5) / wide, v = (y + .5) / high, column = Math.min(across - 1, Math.floor(u)), row = Math.min(across - 1, Math.floor(v));
+      at = row * across + column;
+      return between(tile, copy.w, copy.h, (u - column) * copy.w - .5, (v - row) * copy.h - .5);
+    };
+    let at = 0;
+    if (s.full) {                                                                         // each copy has an ink of its own on the paper: a stronger version of the colour that it stands for
+      const share = new Float32Array(STEPS + 1), sums = new Float32Array(3 * across * across), inks = new Float32Array(3 * across * across), curve = new Uint8Array(across * across);
+      const curves = Array.from({ length: STEPS + 1 }, (_, n) => {                        // from much paper to little: the same copy, printed darker and darker
+        const line = Float32Array.from({ length: 257 }, (_, k) => (k / 256) ** (2 ** (n / STEPS * 4 - 1.5)));
+        for (const v of tile) share[n] += line[Math.round(v * 256)] / tile.length;
+        return line;
+      });
+      adjusted(large, adjust, w, h).forEach((plane, c) => plane.forEach((v, i) => { sums[3 * cellOf(i) + c] += v; }));
+      for (let i = 0; i < across * across; i++) {
+        const colour = [0, 1, 2].map(c => Math.min(1, sums[3 * i + c] / Math.max(1, count[i]) / Math.max(1, light[c]))), pale = Math.min(1, .88 / Math.max(.01, Math.min(...colour)));
+        for (let c = 0; c < 3; c++) colour[c] *= pale;                                    // (a little ink in white too, or nothing could be seen in it)
+        const most = Math.min(.6, Math.max(.2, Math.min(...colour)));      // how much paper may be seen
+        let n = 0;
+        while (n < STEPS && share[n] > most) n++;
+        curve[i] = n;
+        for (let c = 0; c < 3; c++) inks[3 * i + c] = light[c] * Math.max(0, 1 - (1 - colour[c]) / Math.max(.05, 1 - share[n]));
+        for (let c = 0; c < 3; c++) sums[3 * i + c] = light[c] * colour[c];
+      }
+      return (out, x, y) => {
+        const v = place(x, y), k = curves[curve[at]][Math.round(v * 256)];
+        for (let c = 0; c < 3; c++) { const ink = inks[3 * at + c], plain = sums[3 * at + c]; out[c] = plain + (ink + (light[c] - ink) * k - plain) * strength; }
+      };
+    }
     const wanted = cells.map((sum, i) => .1 + .8 * sum / Math.max(1, count[i]) / 255);      // (never quite black or white, as nothing could be seen in it)
     return (out, x, y) => {
-      const u = (x + .5) / wide, v = (y + .5) / high, column = Math.min(across - 1, Math.floor(u)), row = Math.min(across - 1, Math.floor(v));
-      const l = wanted[row * across + column], k = between(tile, copy.w, copy.h, (u - column) * copy.w - .5, (v - row) * copy.h - .5);
+      const k = place(x, y), l = wanted[at];
       const mix = l + ((l < mean ? k * l / mean : 1 - (1 - k) * (1 - l) / (1 - mean)) - l) * strength;
       for (let c = 0; c < 3; c++) out[c] = dark[c] + (light[c] - dark[c]) * mix;
     };
@@ -1588,12 +1617,12 @@
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     // (printed in full colour, there is no ink to choose, and the strength of the colours matters)
-    const full = kind === 'shapes' && recipe.values.full, random = kind === 'shapes' && recipe.values.shape === 'random';
+    const full = ['shapes', 'mosaic'].includes(kind) && recipe.values.full, random = kind === 'shapes' && recipe.values.shape === 'random';
     const fitting = controls => [...controls.filter(name => !random || !['angle', 'apart'].includes(name)).map(name => full && name === 'dark' ? 'colour' : name), ...(random ? ['seed'] : [])];      // (random circles are always apart)
     $('shuffle').textContent = random ? 'Shuffle the circles' : 'Shuffle the marks';
     place($('settings'), own ? ADJUST : fitting(recipe.controls));
     if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
