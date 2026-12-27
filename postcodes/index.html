@@ -27,7 +27,7 @@ dialog[open]::backdrop{animation:backdropIn .45s ease both}dialog.closing::backd
 </style></head><body><main id="gallery" aria-label="Zine viewer"></main><dialog id="modal" aria-label="Hidden image"><img alt="Hidden image"></dialog><script>
 // Parent folder and ordered list of zine subfolders (each contains 01.jpg–09.jpg).
 const zineRoot = 'zines';
-const zineImages = ['ATD','BBG','BKR','BML','BRG','BZN','CBD','DGL','FGR','FNT','FRN','GDJ','GHR','GXQ','GZR','HMR'];
+const zineImages = ['ATD','BBG','BKR','BML','BRG','BZN','CBD','DGL','FGR','FNT','FRN','GDJ','GHR','GXQ','GZR','HMR','IKL'];
 const folderPath = name => [zineRoot, name].filter(Boolean).map(part=>part.replace(/\/$/,'')).join('/');
 const imagePaths = folder => Array.from({length:9},(_,i)=>`${folder}/${String(i+1).padStart(2,'0')}.jpg`);
 const gallery=document.querySelector('#gallery');
