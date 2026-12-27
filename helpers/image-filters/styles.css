@@ -71,7 +71,7 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 @media (max-width: 760px) { #looks-label { scroll-margin-top: calc(48vh + 14px); scroll-margin-top: calc(48dvh + 14px); } }
 #border-row { margin-bottom: 10px; }
 
-/* Focus point: a circle over the large preview, white with a dark edge so that it can be seen on any picture */
+/* Focus point and Vignette: a circle over the large preview, white with a dark edge so that it can be seen on any picture */
 #focus-mark { position: absolute; z-index: 1; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 #focus-mark[hidden] { display: none; }
 #focus-mark .clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }

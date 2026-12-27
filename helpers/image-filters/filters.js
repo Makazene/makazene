@@ -76,7 +76,7 @@
     ['Black & white', { colour: 0, contrast: 8 }, ['brightness', 'contrast', 'grain']],
     ['Noir', { colour: 0, contrast: 45, brightness: -8, edges: 55, grain: 30 }, ['contrast', 'edges', 'grain']],
     ['Old photo', { colour: 60, warmth: 35, fade: 45, edges: 25, grain: 25 }, ['fade', 'warmth', 'edges', 'grain']],
-    ['Vignette', { edges: 65 }, ['edges:Strength', 'brightness', 'contrast']],
+    ['Vignette', { effect: 'vignette', size: 40, wear: 70, slip: 60 }, ['size:Circle size', 'wear:Strength', 'slip:Gradual', 'mark', 'brightness', 'contrast']],
     ['Focus point', { effect: 'focus' }, ['size:Circle size', 'wear:Blur', 'slip:Gradual', 'mark', 'brightness', 'contrast']],
     ['Frame', { effect: 'border' }, ['border', 'light:Frame colour']],
     ...Object.entries(FILMS).map(([effect, film]) => [film.name, { effect, wear: 100, slip: 50 }, film.mix ? ['lens', 'brightness', 'contrast', 'slip:Grain'] : ['wear:Strength', 'brightness', 'contrast', 'slip:Grain', ...(effect === 'sx70' ? ['frame'] : [])]]),
@@ -118,13 +118,13 @@
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, shapes: TWO, mosaic: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
     press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'], border: ['light:Frame colour'],
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
-  const SIZED = { dots: 'Dot size', shapes: 'Shape size', mosaic: 'Photo size', focus: 'Circle size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
+  const SIZED = { dots: 'Dot size', shapes: 'Shape size', mosaic: 'Photo size', focus: 'Circle size', vignette: 'Circle size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
     lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides', engraved: 'Line spacing',
     bright: 'Pixel size', muted: 'Pixel size', pocket: 'Pixel size', pc: 'Pixel size', teletext: 'Block size', letters: 'Letter size' };      // what the size means to an effect; the others have none
-  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility', focus: 'Blur',
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility', focus: 'Blur', vignette: 'Strength',
     lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching', bright: 'Dots', muted: 'Dots', pocket: 'Dots', pc: 'Dots' };
-  const SLIPS = { focus: 'Gradual', misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
+  const SLIPS = { focus: 'Gradual', vignette: 'Gradual', misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
     lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust', engraved: 'Waviness', pocket: 'Edge strength' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   for (const [effect, film] of Object.entries(FILMS)) { SLIPS[effect] = 'Grain'; if (!film.mix) WORN_BY[effect] = 'Strength'; }
@@ -1341,7 +1341,8 @@
 
   // A part in focus, and the rest more and more out of focus, as with a lens: every point of light becomes a disc. The picture is blurred a few
   // times, each time with larger discs, and every pixel is taken from the two copies nearest to the blur that it needs.
-  const FOCUS = { circle: .8, blur: .05 };                                                // at 100, as shares of the shorter side
+  const FOCUS = { circle: .8, blur: .05, away: slip => .03 + 1.3 * (slip / 100) ** 1.3 };       // at 100, as shares of the shorter side; away: how far from the circle it is at its strongest
+  const SPOTTED = ['focus', 'vignette'];                                                  // the effects around a point
   let blurs = [];                                                                         // the last few blurred copies: they stay the same while the point moves
   // across: the most pixels on the shorter side of a copy; disc: the most pixels in the radius of a disc.
   function* blurred(source, w, h, radius, across, radii, disc) {
@@ -1386,7 +1387,7 @@
     const radius = short * FOCUS.blur * (s.wear / 100) ** 1.6, across = s.draft ? 450 : 1200, radii = [];
     for (let r = radius; r * Math.min(1, 1200 / short) > 1.2; r /= 1.7) radii.unshift(r);
     const copies = yield* blurred(source, w, h, radius, across, radii, s.draft ? 2.4 : 3.5), { x: spotX, y: spotY } = s.spot || { x: .5, y: .5 };
-    const middleX = spotX * w - .5, middleY = spotY * h - .5, sharp = short * FOCUS.circle * size, long = short * (.03 + 1.3 * (s.slip / 100) ** 1.3), last = radii.length - 1;
+    const middleX = spotX * w - .5, middleY = spotY * h - .5, sharp = short * FOCUS.circle * size, long = short * FOCUS.away(s.slip), last = radii.length - 1;
     const plain = ADJUST.every(k => s[k] === PLAIN[k]);
     // Which copies a pixel needs, for each distance from the circle: of copy n - 1 (or the picture itself) and of copy n.
     const STEPS = 1024, which = new Uint8Array(STEPS + 1), much = new Float32Array(STEPS + 1);
@@ -1427,6 +1428,19 @@
         if (skip && !(x & 1 || y & 1)) { ready[3 * x] = out[0]; ready[3 * x + 1] = out[1]; ready[3 * x + 2] = out[2]; rows[x] = y; }
       }
       if (!plain) adjust(out, x, y);
+    };
+  };
+
+  // The same circle, with the rest more and more in the dark.
+  WORN.vignette = ({ s, w, h, short, size, adjust }) => {
+    const { x: spotX, y: spotY } = s.spot || { x: .5, y: .5 }, middleX = spotX * w - .5, middleY = spotY * h - .5, bright = short * FOCUS.circle * size, long = short * FOCUS.away(s.slip), strength = s.wear / 100;
+    return (out, x, y) => {
+      adjust(out, x, y);
+      const dx = x - middleX, dy = y - middleY, away = Math.sqrt(dx * dx + dy * dy) - bright;
+      if (away <= 0) return;
+      const t = Math.min(1, away / long), k = 1 - strength * t * t * (3 - 2 * t);
+      let even = x * .7548776662 + y * .5698402910; even -= even | 0;                     // (spreads the rounding, or a smooth sky would show steps)
+      for (let c = 0; c < 3; c++) out[c] = out[c] * k + even | 0;
     };
   };
 
@@ -1568,9 +1582,9 @@
     return result;
   }
 
-  // Every picture has its own point in focus. spots: a Map of the pictures to theirs, { x, y } as shares of the width and height.
+  // For the effects around a point, every picture has its own point. spots: a Map of the pictures to theirs, { x, y } as shares of the width and height.
   const spotOf = ({ spots }, p) => spots && spots.get(p) || { x: .5, y: .5 };
-  const ownSpot = (s, p) => s.effect === 'focus' ? { ...s, spot: spotOf(s, p) } : s;
+  const ownSpot = (s, p) => SPOTTED.includes(s.effect) ? { ...s, spot: spotOf(s, p) } : s;
   function* draw(canvas, source, p, scale, settings) {
     const { layers = [] } = settings, from = yield* under(source, p, scale, layers), first = from === source;
     yield* stage(canvas, from, first ? Math.max(1, Math.round(p.w * scale)) : from.width, first ? Math.max(1, Math.round(p.h * scale)) : from.height, ownSpot(settings, p), seedAt(p, settings, layers.length));
@@ -1720,7 +1734,7 @@
     $('shuffle').textContent = random ? 'Shuffle the circles' : 'Shuffle the marks';
     place($('settings'), own ? ADJUST : fitting(recipe.controls));
     if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : kind === 'focus' ? ['mark'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'focus', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : SPOTTED.includes(kind) ? ['mark'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'focus', 'vignette', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
@@ -1819,10 +1833,10 @@
     input.addEventListener('change', () => { set(); input.value = recipe.values[name]; });
   }
 
-  // ---------- the point in focus: a circle over the large preview ----------
+  // ---------- the point of an effect around a point: a circle over the large preview ----------
   const mark = $('focus-mark'), ring = mark.querySelector('.ring'), dot = mark.querySelector('.dot'), knob = mark.querySelector('.knob');
   function showMark() {
-    const { values } = recipe, view = tool.shown, on = values.effect === 'focus' && !comparing;
+    const { values } = recipe, view = tool.shown, on = SPOTTED.includes(values.effect) && !comparing;
     $('mark-note').hidden = !(on && choice.length > 1 && !view);
     mark.hidden = !(on && view && view.canvas.offsetWidth);
     if (mark.hidden) return;
