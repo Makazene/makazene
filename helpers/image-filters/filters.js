@@ -1065,12 +1065,13 @@
   // Each shape is a function of a place on the pattern (the shapes are about 1 apart). It finds the middle of the shape there, and how large
   // that shape must be to reach the place; `per` is how far its outline moves when it grows by 1.
   let midU = 0, midV = 0, reach = 0, per = 1;
-  const inSquares = measure => (u, v) => { midU = Math.floor(u) + .5; midV = Math.floor(v) + .5; measure(u - midU, v - midV); };
-  const inRows = (wide, high, measure) => (u, v) => {                                     // every other row half a shape further
+  const placed = (shape, wide, high, u, v, off, measure) => Object.assign(shape, { wide, high, u, v, off, measure });     // where the middles are: (column + u, and off more in every other row) * wide, (row + v) * high
+  const inSquares = measure => placed((u, v) => { midU = Math.floor(u) + .5; midV = Math.floor(v) + .5; measure(u - midU, v - midV); }, 1, 1, .5, .5, 0, measure);
+  const inRows = (wide, high, measure) => placed((u, v) => {                                     // every other row half a shape further
     const row = Math.floor(v / high), off = row & 1 ? .5 : 0;
     midU = (Math.floor(u / wide + off) + .5 - off) * wide; midV = (row + .5) * high;
     measure(u - midU, v - midV);
-  };
+  }, wide, high, .5, .5, .5, measure);
   const outline = radius => {                                                             // any outline, as its distance from the middle in each direction
     const table = Float32Array.from({ length: 2049 }, (_, i) => radius(i / 2048 * 2 * Math.PI));
     return (x, y) => { per = table[Math.round((Math.atan2(y, x) / (2 * Math.PI) + 1) * 2048) & 2047]; reach = Math.sqrt(x * x + y * y) / per; };
@@ -1096,14 +1097,14 @@
     reach = best; per = bestPer;
   };
   const TALL = Math.sqrt(3) / 2, ARM = 1 / Math.sqrt(5), POINT = .69;
-  const inHexagons = measure => (u, v) => {
+  const inHexagons = measure => placed((u, v) => {
     let best = 9, x = 0, y = 0;
     for (let row = Math.floor(v / TALL), n = 0; n < 2; n++, row++) {                      // the nearest middle is in the row above or below
       const off = row & 1 ? .5 : 0, mid = Math.round(u - off) + off, dx = u - mid, dy = v - row * TALL, far = dx * dx + dy * dy;
       if (far < best) { best = far; x = dx; y = dy; midU = mid; midV = row * TALL; }
     }
     measure(x, y);
-  };
+  }, 1, TALL, 0, 0, .5, measure);
   const SHAPES = {
     circle: inSquares((x, y) => { reach = Math.sqrt(x * x + y * y); }),
     square: inSquares((x, y) => { reach = Math.max(Math.abs(x), Math.abs(y)); }),
@@ -1138,6 +1139,26 @@
     const all = reaches[name] = reaches[name] || Float32Array.from({ length: 30000 }, (_, i) => { SHAPES[name](i * .7548776662 % 1 * 87, i * .5698402910 % 1 * 190.5); return reach; }).sort();
     const largest = space ? (TOUCH[name] || .5) - space * (SLIM[name] || .5) : 9, most = space ? all.filter(v => v < largest).length / all.length : 1;
     return { most, fit: Float32Array.from({ length: 257 }, (_, i) => i < 3 ? -9 : i > 252 ? largest : all[Math.floor(i / 256 * most * all.length)]) };      // (no specks in white, no pinholes in solid ink)
+  }
+
+  // Shapes that may overlap: each is drawn whole, also where it is over its neighbours. (Those that are not here fill the paper just as they touch.)
+  // How far each one goes from its middle, at a given size:
+  const WHOLE = { circle: r => r, dense: r => r, diamond: r => r, ring: r => r + .3, cross: r => r * 1.06, star: r => r, heart: r => r * 1.34 };
+  const CORE = { circle: 1, dense: 1, diamond: .7, ring: 0, cross: .33, star: .42, heart: .85 };                          // and the round part in its middle that is always covered
+  function visit({ wide, high, u: startU, v: startV, off }, u, v, far, each) {             // all the shapes whose middle is at most `far` away
+    for (let row = Math.ceil((v - far) / high - startV), last = Math.floor((v + far) / high - startV); row <= last; row++) {
+      const y = v - (row + startV) * high, half = Math.sqrt(Math.max(0, far * far - y * y)), start = startU + (row & 1 ? off : 0);
+      for (let column = Math.ceil((u - half) / wide - start), end = Math.floor((u + half) / wide - start); column <= end; column++) each(u - (column + start) * wide, y, column, row);
+    }
+  }
+  function overlapping(name) {                                                            // the sizes again, as neighbours cover some of the paper too
+    if (reaches[name + '+']) return reaches[name + '+'];
+    const shape = SHAPES[name], all = Float32Array.from({ length: 12000 }, (_, i) => {
+      let least = 9;
+      visit(shape, i * .7548776662 % 1 * 87, i * .5698402910 % 1 * 190.5, 2.2, (x, y) => { shape.measure(x, y); least = Math.min(least, reach); });
+      return least;
+    }).sort(), largest = all[all.length - 1] * 1.03;
+    return reaches[name + '+'] = { largest, fit: Float32Array.from({ length: 257 }, (_, i) => i < 3 ? -9 : i > 252 ? largest : all[Math.floor(i / 256 * all.length)]) };
   }
 
   // Circles in random places (a Monte Carlo method): each is thrown at a random spot, and stays there only if it has room beside those that are
@@ -1187,7 +1208,7 @@
 
   // Every shape has the size that suits the tone in its middle. With full colour there are four patterns, turned so that they do not clash.
   WORN.shapes = ({ s, source, w, h, short, size, adjust, dark, light, random }) => {
-    const gap = Math.max(2, short * (.006 + .07 * size)), scatter = s.shape === 'random', apart = s.apart || scatter, space = Math.max(.1, .0018 * short / gap), name = apart && APART[s.shape] || s.shape, { shape, fit, most } = scatter ? elsewhere(scattered(s.seed, space), random) : { shape: SHAPES[name], ...sizes(name, apart && space) }, small = averaged(source, w, h, Math.max(2, short / gap * 1.3)), { w: gw, h: gh } = small, six = HEXAGONAL.includes(s.shape);
+    const gap = Math.max(2, short * (.006 + .07 * size)), scatter = s.shape === 'random', apart = s.apart || scatter, space = Math.max(.1, .0018 * short / gap), name = apart && APART[s.shape] || s.shape, { shape, fit, most, largest } = scatter ? elsewhere(scattered(s.seed, space), random) : { shape: SHAPES[name], ...(!apart && WHOLE[name] ? overlapping(name) : sizes(name, apart && space)) }, small = averaged(source, w, h, Math.max(2, short / gap * 1.3)), { w: gw, h: gh } = small, six = HEXAGONAL.includes(s.shape);
     const lift = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** (apart ? .8 : s.full ? .55 : .6));           // (lighter, or the shapes would run together in most of a picture)
     // While a slider moves, the distance to the edge of the shapes is only worked out for some of the pixels, and is smooth in between. The edges
     // stay sharp that way: soft ones make the whole picture look darker for a moment, as a screen gives less light for them.
@@ -1210,17 +1231,44 @@
     const pattern = (grid, degrees, tints) => {                                                  // grid: how much ink, 0 to 1
       const turn = (degrees + (scatter ? 0 : s.angle)) * Math.PI / 180, cos = Math.cos(turn) / gap, sin = Math.sin(turn) / gap, back = gap * gap;
       let lastU = NaN, lastV = NaN, large = 0;
+      const amount = (midU, midV) => fit[Math.round(unit(between(grid, gw, gh, ((midU * cos - midV * sin) * back / w + .5) * gw - .5, ((midU * sin + midV * cos) * back / h + .5) * gh - .5)) * 256)];
+      // With shapes that overlap: which neighbours come over the part of the paper that belongs to one shape. Mostly none, or it would take long.
+      const { wide, high, u: startU, v: startV, off, measure } = shape, margin = (scale === 1 ? 1 : 1.5 * deep) / gap, enough = scale === 1 ? .5 : deep, around = new Map();
+      const neighbours = () => {
+        const row = Math.round(midV / high - startV), column = Math.round(midU / wide - startU - (row & 1 ? off : 0)), key = row * 65536 + column, known = around.get(key);
+        if (known) return known;
+        const list = [], tall = off && !startU ? high * 2 / 3 : high / 2;                 // (hexagons are taller than their rows)
+        visit(shape, midU, midV, WHOLE[name](largest) + margin + Math.hypot(wide / 2, tall), (x, y, c, r) => {
+          if (c === column && r === row) return;
+          const size = amount(midU - x, midV - y), far = WHOLE[name](size) + margin;
+          if (size > 0 && Math.hypot(Math.max(0, Math.abs(x) - wide / 2), Math.max(0, Math.abs(y) - tall)) < far) list.push(x, y, size, far * far, Math.max(0, CORE[name] * size - enough / gap) ** 2);
+        });
+        around.set(key, list);
+        return list;
+      };
+      let others = [];
       const edge = quick((x, y) => {                                                      // how far this place is inside a shape, in pixels
         x += .5 - w / 2; y += .5 - h / 2;
         per = 1;
-        shape(x * cos + y * sin, y * cos - x * sin);
+        const placeU = x * cos + y * sin, placeV = y * cos - x * sin;
+        shape(placeU, placeV);
         if (midU !== lastU || midV !== lastV) {
           lastU = midU; lastV = midV;
+          large = amount(midU, midV);
+          if (largest) others = neighbours();
           const u = ((midU * cos - midV * sin) * back / w + .5) * gw - .5, v = ((midU * sin + midV * cos) * back / h + .5) * gh - .5;
-          large = fit[Math.round(unit(between(grid, gw, gh, u, v)) * 256)];
           if (tints) for (let c = 0; c < 3; c++) tint[c] = between(tints[c], gw, gh, u, v);
         }
-        return (large - reach) * per * gap;
+        let best = (large - reach) * per * gap;
+        for (let i = 0; i < others.length && best < enough; i += 5) {
+          const dx = placeU - midU + others[i], dy = placeV - midV + others[i + 1];
+          const away = dx * dx + dy * dy;
+          if (away > others[i + 3]) continue;
+          if (away < others[i + 4]) return enough;                                      // (quicker than measuring)
+          per = 1; measure(dx, dy);
+          best = Math.max(best, (others[i + 2] - reach) * per * gap);
+        }
+        return best;
       }, tints);
       return (x, y) => { const k = edge(x, y) + .5; return k < 0 ? 0 : k > 1 ? 1 : k; };
     };
