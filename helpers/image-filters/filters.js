@@ -83,6 +83,7 @@
     ['Newsprint', { effect: 'dots', contrast: 20, brightness: 6, light: '#f1eadb' }, ['size:Dot size', 'brightness', 'contrast', 'light']],
     ['Comic', { effect: 'comic', colour: 150, contrast: 15, brightness: 8, size: 35 }, ['size:Dot size', 'colour', 'brightness']],
     ['Halftone', { effect: 'shapes', contrast: 20, brightness: 8, colour: 140, shape: 'hexagon', apart: true, light: '#f6efe0' }, ['shape', 'size:Shape size', 'angle', 'apart', 'full', 'brightness', 'contrast', 'dark', 'light']],
+    ['Photo mosaic', { effect: 'mosaic', contrast: 25, brightness: 5, size: 40, wear: 75, dark: '#1b2a63', light: '#ffe3b8' }, ['dark', 'light', 'size:Photo size', 'wear:Visibility', 'brightness', 'contrast']],
     ['Riso', { effect: 'dots', contrast: 25, grain: 30, size: 20, dark: '#d8352a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'grain']],
     ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }, ['dark', 'light', 'brightness', 'contrast']],
     ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
@@ -113,14 +114,14 @@
     ['Text characters', { effect: 'letters', contrast: 5, size: 32, text: '', dark: '#061008', light: '#5aff82' }, ['size:Letter size', 'brightness', 'contrast', 'light:Letters', 'dark:Background', 'text']]
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
-  const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, shapes: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
+  const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, shapes: TWO, mosaic: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
     press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'], border: ['light:Frame colour'],
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
-  const SIZED = { dots: 'Dot size', shapes: 'Shape size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
+  const SIZED = { dots: 'Dot size', shapes: 'Shape size', mosaic: 'Photo size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
     lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides', engraved: 'Line spacing',
     bright: 'Pixel size', muted: 'Pixel size', pocket: 'Pixel size', pc: 'Pixel size', teletext: 'Block size', letters: 'Letter size' };      // what the size means to an effect; the others have none
-  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility',
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility',
     lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching', bright: 'Dots', muted: 'Dots', pocket: 'Dots', pc: 'Dots' };
   const SLIPS = { misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
     lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust', engraved: 'Waviness', pocket: 'Edge strength' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
@@ -1289,6 +1290,25 @@
     };
   };
 
+  // The picture made of small copies of itself. Each copy takes the place of one large pixel: it is made darker or lighter as a whole until it is
+  // as light as that part of the picture, on average, and coloured from the dark colour to the light one.
+  WORN.mosaic = ({ s, source, w, h, short, size, adjust, dark, light }) => {
+    const across = Math.round(110 * (8 / 110) ** size), wide = w / across, high = h / across;
+    const large = averaged(source, w, h, 4 * across), tone = tones(large, adjust, w, h), cells = new Float32Array(across * across), count = new Float32Array(across * across);
+    for (let i = 0; i < tone.length; i++) { const at = Math.floor((Math.floor(i / large.w) + .5) / large.h * across) * across + Math.floor((i % large.w + .5) / large.w * across); cells[at] += tone[i]; count[at]++; }
+    // One small copy, with its tones stretched from black to white so that there is something to see in it.
+    const copy = averaged(source, w, h, Math.max(2, short / across)), tile = tones(copy, adjust, w, h), order = tile.slice().sort(), low = order[Math.floor(order.length * .02)], span = Math.max(1, order[Math.floor(order.length * .98)] - low);
+    for (let i = 0; i < tile.length; i++) tile[i] = unit((tile[i] - low) / span);
+    const mean = Math.min(.95, Math.max(.05, tile.reduce((sum, v) => sum + v, 0) / tile.length)), strength = s.wear / 100;
+    const wanted = cells.map((sum, i) => .1 + .8 * sum / Math.max(1, count[i]) / 255);      // (never quite black or white, as nothing could be seen in it)
+    return (out, x, y) => {
+      const u = (x + .5) / wide, v = (y + .5) / high, column = Math.min(across - 1, Math.floor(u)), row = Math.min(across - 1, Math.floor(v));
+      const l = wanted[row * across + column], k = between(tile, copy.w, copy.h, (u - column) * copy.w - .5, (v - row) * copy.h - .5);
+      const mix = l + ((l < mean ? k * l / mean : 1 - (1 - k) * (1 - l) / (1 - mean)) - l) * strength;
+      for (let c = 0; c < 3; c++) out[c] = dark[c] + (light[c] - dark[c]) * mix;
+    };
+  };
+
   // Reads the picture from one new canvas and puts the result on another, `ctx`. Chrome on some phones filtered its own result again, more
   // strongly each time, when one canvas was used for both, or for the next picture as well.
   function* paint(ctx, source, w, h, s, seed) {
@@ -1462,7 +1482,7 @@
   const GROUPS = {
     Photo: ['Black & white', 'Noir', 'Old photo', 'Vignette', 'Frame'],
     Film: Object.values(FILMS).map(film => film.name),
-    Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Halftone', 'Stamp', 'Letterpress', 'Engraving'],
+    Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Halftone', 'Photo mosaic', 'Stamp', 'Letterpress', 'Engraving'],
     Darkroom: ['Ghost text', 'Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram', 'Tarnished'],
     Worn: ['Photocopy', 'Fax', 'Carbon copy', 'Worn riso', 'Misprint'],
     Screens: ['Pixels', 'Game Boy Camera', 'Sinclair Spectrum', 'Commodore 64', 'Old PC', 'Teletext', 'Text characters', 'Old screen', 'Bad VCR', 'Saved too often']
@@ -1573,7 +1593,7 @@
     $('shuffle').textContent = random ? 'Shuffle the circles' : 'Shuffle the marks';
     place($('settings'), own ? ADJUST : fitting(recipe.controls));
     if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
