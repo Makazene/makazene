@@ -1140,10 +1140,55 @@
     return { most, fit: Float32Array.from({ length: 257 }, (_, i) => i < 3 ? -9 : i > 252 ? largest : all[Math.floor(i / 256 * most * all.length)]) };      // (no specks in white, no pinholes in solid ink)
   }
 
+  // Circles in random places (a Monte Carlo method): each is thrown at a random spot, and stays there only if it has room beside those that are
+  // there already. The first ones are all large; then smaller ones may fill what is left. They only ever get smaller than this, so that
+  // they never overlap. The pattern repeats itself after TILE.
+  const TILE = 48, PLACES = 40;                                                           // (squares of 1.2: no circle can be too close to one that is two squares away)
+  let thrown = {};                                                                        // the last pattern, as most controls do not change it
+  function scattered(seed, space) {
+    const key = `${seed} ${space.toFixed(4)}`;
+    if (thrown.key === key) return thrown;
+    const random = randomiser(seed), circles = [], near = Array.from({ length: PLACES * PLACES }, () => []), wrap = n => (n + PLACES) % PLACES;
+    const apart = (a, b) => { const d = Math.abs(a - b); return Math.min(d, TILE - d); };
+    let covered = 0;
+    for (const [least, throws] of [[.46, 26], [.36, 12], [.27, 14], [.2, 18], [.15, 18]]) for (let n = throws * TILE * TILE; n > 0; n--) {
+      const u = random() * TILE, v = random() * TILE, column = Math.floor(u / TILE * PLACES), row = Math.floor(v / TILE * PLACES);
+      let room = .46;
+      for (let y = row - 1; y <= row + 1 && room >= least; y++) for (let x = column - 1; x <= column + 1; x++) for (const other of near[wrap(y) * PLACES + wrap(x)]) {
+        const du = apart(u, other.u), dv = apart(v, other.v);
+        room = Math.min(room, Math.sqrt(du * du + dv * dv) - other.r - space);
+      }
+      if (room < least) continue;
+      const circle = { u, v, r: room };
+      circles.push(circle); near[row * PLACES + column].push(circle);
+      covered += Math.PI * room * room;
+    }
+    const FINE = 2, side = TILE * FINE, at = Array.from({ length: side * side }, () => []);                       // which circles are in each small square
+    for (const { u, v, r } of circles) for (let y = Math.floor((v - r) * FINE); y <= (v + r) * FINE; y++) for (let x = Math.floor((u - r) * FINE); x <= (u + r) * FINE; x++) {
+      const du = x < 0 ? -TILE : x >= side ? TILE : 0, dv = y < 0 ? -TILE : y >= side ? TILE : 0;
+      at[(y + side) % side * side + (x + side) % side].push(u - du, v - dv, r);
+    }
+    const shape = (u, v) => {
+      const left = Math.floor(u / TILE) * TILE, top = Math.floor(v / TILE) * TILE, x = u - left, y = v - top, here = at[Math.floor(y * FINE) * side + Math.floor(x * FINE)];
+      reach = 9;
+      for (let i = 0; i < here.length; i += 3) {
+        const dx = x - here[i], dy = y - here[i + 1], far = Math.sqrt(dx * dx + dy * dy), r = here[i + 2];
+        if (far < r + .1 && far / r < reach) { reach = far / r; per = r; midU = left + here[i]; midV = top + here[i + 1]; }
+      }
+    };
+    return thrown = { key, shape, most: covered / TILE / TILE, fit: Float32Array.from({ length: 257 }, (_, i) => i < 3 ? -9 : Math.sqrt(i / 256)) };
+  }
+
+  // Each picture has another part of the pattern.
+  function elsewhere(pattern, random) {
+    const du = random() * TILE, dv = random() * TILE;
+    return { ...pattern, shape: (u, v) => { pattern.shape(u + du, v + dv); if (reach < 9) { midU -= du; midV -= dv; } } };
+  }
+
   // Every shape has the size that suits the tone in its middle. With full colour there are four patterns, turned so that they do not clash.
-  WORN.shapes = ({ s, source, w, h, short, size, adjust, dark, light }) => {
-    const gap = Math.max(2, short * (.006 + .07 * size)), name = s.apart && APART[s.shape] || s.shape, shape = SHAPES[name], { fit, most } = sizes(name, s.apart && Math.max(.1, .0018 * short / gap)), small = averaged(source, w, h, Math.max(2, short / gap * 1.3)), { w: gw, h: gh } = small, six = HEXAGONAL.includes(s.shape);
-    const lift = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** (s.apart ? .8 : s.full ? .55 : .6));           // (lighter, or the shapes would run together in most of a picture)
+  WORN.shapes = ({ s, source, w, h, short, size, adjust, dark, light, random }) => {
+    const gap = Math.max(2, short * (.006 + .07 * size)), scatter = s.shape === 'random', apart = s.apart || scatter, space = Math.max(.1, .0018 * short / gap), name = apart && APART[s.shape] || s.shape, { shape, fit, most } = scatter ? elsewhere(scattered(s.seed, space), random) : { shape: SHAPES[name], ...sizes(name, apart && space) }, small = averaged(source, w, h, Math.max(2, short / gap * 1.3)), { w: gw, h: gh } = small, six = HEXAGONAL.includes(s.shape);
+    const lift = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** (apart ? .8 : s.full ? .55 : .6));           // (lighter, or the shapes would run together in most of a picture)
     const scale = s.draft ? Math.min(1, (s.full ? 380 : 560) / short) : 1;                // while a slider moves: fewer pixels, enlarged
     const rough = pixel => {
       const canvas = document.createElement('canvas'), across = canvas.width = Math.max(1, Math.round(w * scale)), down = canvas.height = Math.max(1, Math.round(h * scale)), ctx = canvas.getContext('2d'), image = ctx.createImageData(across, down), d = image.data, out = [0, 0, 0];
@@ -1154,7 +1199,7 @@
     const finish = pixel => scale < 1 ? rough(pixel) : pixel;
     const upright = s.shape === 'circle' || s.shape === 'ring' || name !== s.shape && name === 'square' ? 45 : 0, tint = [0, 0, 0];
     const pattern = (grid, degrees, tints) => {                                                  // grid: how much ink, 0 to 1
-      const turn = (degrees + s.angle) * Math.PI / 180, cos = Math.cos(turn) / gap, sin = Math.sin(turn) / gap, back = gap * gap;
+      const turn = (degrees + (scatter ? 0 : s.angle)) * Math.PI / 180, cos = Math.cos(turn) / gap, sin = Math.sin(turn) / gap, back = gap * gap;
       let lastU = NaN, lastV = NaN, large = 0;
       return (x, y) => {
         x += .5 - w / 2; y += .5 - h / 2;
@@ -1174,7 +1219,7 @@
       const print = pattern(tones(small, adjust, w, h).map(l => 1 - lift[Math.round(l)]), upright);
       return finish((out, x, y) => { const k = print(x, y); for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * k; });
     }
-    if (s.apart) {                                                                        // four inks would lie on top of each other: here each shape has a colour of its own, darker than the picture as there is paper around it
+    if (apart) {                                                                        // four inks would lie on top of each other: here each shape has a colour of its own, darker than the picture as there is paper around it
       const planes = adjusted(small, adjust, w, h), amount = planes[0].map((_, i) => Math.sqrt(unit(Math.max(...planes.map((plane, c) => 1 - plane[i] / Math.max(1, light[c]))))));
       const print = pattern(amount, upright, planes.map((plane, c) => plane.map((v, i) => clamp(v + (light[c] - (light[c] - v) / Math.max(.05, amount[i] * most) - v) * .4))));
       return finish((out, x, y) => { const k = print(x, y); for (let c = 0; c < 3; c++) out[c] = light[c] + (tint[c] - light[c]) * k; });
@@ -1466,10 +1511,12 @@
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     // (printed in full colour, there is no ink to choose, and the strength of the colours matters)
-    const full = kind === 'shapes' && recipe.values.full, fitting = controls => full ? controls.map(name => name === 'dark' ? 'colour' : name) : controls;
+    const full = kind === 'shapes' && recipe.values.full, random = kind === 'shapes' && recipe.values.shape === 'random';
+    const fitting = controls => [...controls.filter(name => !random || !['angle', 'apart'].includes(name)).map(name => full && name === 'dark' ? 'colour' : name), ...(random ? ['seed'] : [])];      // (random circles are always apart)
+    $('shuffle').textContent = random ? 'Shuffle the circles' : 'Shuffle the marks';
     place($('settings'), own ? ADJUST : fitting(recipe.controls));
-    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', 'apart', 'full'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
@@ -1539,7 +1586,7 @@
   effect.addEventListener('change', () => { recipe.values.effect = effect.value; if (FILMS[effect.value]) Object.assign(recipe.values, { wear: 100, slip: 50 }); arrange(); update(); });
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
   $('lens').addEventListener('change', () => { recipe.values.lens = $('lens').value; update(); });
-  $('shape').addEventListener('change', () => { recipe.values.shape = $('shape').value; update(); });
+  $('shape').addEventListener('change', () => { recipe.values.shape = $('shape').value; arrange(); update(); });
   $('apart').addEventListener('change', () => { recipe.values.apart = $('apart').checked; update(); });
   $('full').addEventListener('change', () => { recipe.values.full = $('full').checked; arrange(); update(); });
   $('frame').addEventListener('change', () => { recipe.values.frame = $('frame').checked; update(); });
