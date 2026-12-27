@@ -48,7 +48,7 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 #swap-inks { grid-column: 1 / -1; justify-content: center; }
 #compare { width: 100%; margin-top: 8px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #font-row select, #lens-row select, #shape-row select { grid-column: 2 / -1; }
-#frame, #full, #apart { justify-self: start; width: 18px; height: 18px; }
+#frame, #full, #apart, #mark { justify-self: start; width: 18px; height: 18px; }
 .setting[hidden] { display: none; }
 #text-row { margin-bottom: 8px; color: var(--accent-dark); font-size: 13px; }
 #text-row label { display: block; margin-bottom: 4px; }
@@ -70,3 +70,19 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 #looks-label { outline: none; scroll-margin-top: 14px; }
 @media (max-width: 760px) { #looks-label { scroll-margin-top: calc(48vh + 14px); scroll-margin-top: calc(48dvh + 14px); } }
 #border-row { margin-bottom: 10px; }
+
+/* Focus point: a circle over the large preview, white with a dark edge so that it can be seen on any picture */
+#focus-mark { position: absolute; z-index: 1; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+#focus-mark[hidden] { display: none; }
+#focus-mark .clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+#focus-mark .ring { position: absolute; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.55); }
+#focus-mark button { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; touch-action: none; }
+#focus-mark .dot { cursor: move; }
+#focus-mark .knob { cursor: nwse-resize; }
+#focus-mark .knob.other { cursor: nesw-resize; }
+#focus-mark button::after { content: ''; position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); }
+#focus-mark .dot::after { width: 10px; height: 10px; background: var(--accent); border: 2px solid #fff; }
+#focus-mark .knob::after { width: 14px; height: 14px; background: #fff; }
+#focus-mark button:focus-visible { outline: none; }
+#focus-mark button:focus-visible::after { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 5px rgba(205, 92, 54, 0.75); }
+#focus-mark.unseen .ring, #focus-mark.unseen button { visibility: hidden; }

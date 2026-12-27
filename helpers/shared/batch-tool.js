@@ -120,6 +120,7 @@ window.BatchTool = function (tool) {
     zoomed = null; zoomLayer.hidden = true; batch.inert = false;
     zoomCanvas.width = zoomCanvas.height = 0;
     if (p.canvas.isConnected) p.canvas.focus();
+    if (tool.drawn) tool.drawn();
   }
 
   function show() {
@@ -166,6 +167,7 @@ window.BatchTool = function (tool) {
       canvas.getContext('2d').drawImage(done, 0, 0);
       drop();
     } while (performance.now() - start < 40);
+    if (tool.drawn) tool.drawn();
     if (waiting.length || current) drawing = requestAnimationFrame(redraw);
   }
 
@@ -287,5 +289,10 @@ window.BatchTool = function (tool) {
   }, true);                                                // (before the colour picker, which closes itself on Escape, hears of it)
   download.addEventListener('click', save);
   show();
-  return { update };
+  return {
+    update,
+    get shown() {                                          // the picture that is shown large, if there is one: { p, canvas }
+      return zoomed ? { p: zoomed.p, canvas: zoomCanvas } : pictures.length === 1 ? { p: pictures[0], canvas: preview } : null;
+    }
+  };
 };

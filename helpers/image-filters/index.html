@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="../../res/css/space-grotesk.css?v=4fe88484" />
     <link rel="stylesheet" href="../../res/css/coloris.min.css?v=1a2db12c" />
     <link rel="stylesheet" href="../shared/batch-tool.css?v=6634e5ce" />
-    <link rel="stylesheet" href="./styles.css?v=e23ed593" />
+    <link rel="stylesheet" href="./styles.css?v=66a86cab" />
 
     <script defer src="../../res/js/error-modal.js?v=cfd50576"></script>
     <script defer src="../../res/js/coloris.min.js?v=84f1290b"></script>
-    <script defer src="../shared/batch-tool.js?v=85fecfd6"></script>
-    <script defer src="./filters.js?v=ca70429c"></script>
+    <script defer src="../shared/batch-tool.js?v=5e63d411"></script>
+    <script defer src="./filters.js?v=1034f3c2"></script>
 </head>
 <body>
     <main id="image-panel">
@@ -21,6 +21,12 @@
             <span id="dropzone-label">Drop one or more images here, or click to choose</span>
         </div>
         <ul id="batch" aria-label="Your images with the filter" hidden></ul>
+        <!-- Shows and moves the part that stays sharp. It lies over the large preview, and is not part of the picture. -->
+        <div id="focus-mark" hidden>
+            <div class="clip"><div class="ring"></div></div>
+            <button type="button" class="dot" aria-label="The point in focus. The arrow keys move it."></button>
+            <button type="button" class="knob" aria-label="The size of the circle. The arrow keys change it."></button>
+        </div>
         <div id="zoom" role="group" aria-label="Enlarged image" hidden>
             <canvas id="zoom-canvas" role="img"></canvas>
             <button type="button" id="zoom-close" title="Close (Q)" aria-label="Close the enlarged image">×</button>
@@ -105,6 +111,8 @@
                         </select></label>
                         <label class="setting" id="apart-row" title="Leaves a gap between the shapes, also in the dark parts"><span>Keep apart</span><input type="checkbox" id="apart" /></label>
                         <label class="setting" id="full-row"><span>Full colour</span><input type="checkbox" id="full" /></label>
+                        <label class="setting" id="mark-row"><span>Show circle</span><input type="checkbox" id="mark" checked /></label>
+                        <p class="size-note" id="mark-note" hidden>Click a picture to choose its point.</p>
                         <label class="setting" id="frame-row"><span>Border</span><input type="checkbox" id="frame" checked /></label>
                         <div id="border-row" role="group" aria-label="Frame width">
                             <div class="tool-actions width-actions">
@@ -163,6 +171,7 @@
                         <option value="teletext">Teletext</option>
                         <option value="letters">Text characters</option>
                         <option value="border">Frame</option>
+                        <option value="focus">Focus point</option>
                         <optgroup label="Films">
                             <option value="portra">Portra 400</option>
                             <option value="gold">Kodak Gold 200</option>
