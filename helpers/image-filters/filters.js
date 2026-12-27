@@ -1189,19 +1189,28 @@
   WORN.shapes = ({ s, source, w, h, short, size, adjust, dark, light, random }) => {
     const gap = Math.max(2, short * (.006 + .07 * size)), scatter = s.shape === 'random', apart = s.apart || scatter, space = Math.max(.1, .0018 * short / gap), name = apart && APART[s.shape] || s.shape, { shape, fit, most } = scatter ? elsewhere(scattered(s.seed, space), random) : { shape: SHAPES[name], ...sizes(name, apart && space) }, small = averaged(source, w, h, Math.max(2, short / gap * 1.3)), { w: gw, h: gh } = small, six = HEXAGONAL.includes(s.shape);
     const lift = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** (apart ? .8 : s.full ? .55 : .6));           // (lighter, or the shapes would run together in most of a picture)
-    const scale = s.draft ? Math.min(1, (s.full ? 380 : 560) / short) : 1;                // while a slider moves: fewer pixels, enlarged
-    const rough = pixel => {
-      const canvas = document.createElement('canvas'), across = canvas.width = Math.max(1, Math.round(w * scale)), down = canvas.height = Math.max(1, Math.round(h * scale)), ctx = canvas.getContext('2d'), image = ctx.createImageData(across, down), d = image.data, out = [0, 0, 0];
-      for (let y = 0, i = 0; y < down; y++) for (let x = 0; x < across; x++, i += 4) { pixel(out, (x + .5) / scale - .5, (y + .5) / scale - .5); d[i] = out[0]; d[i + 1] = out[1]; d[i + 2] = out[2]; d[i + 3] = 255; }
-      ctx.putImageData(image, 0, 0);
-      return canvas;
+    // While a slider moves, the distance to the edge of the shapes is only worked out for some of the pixels, and is smooth in between. The edges
+    // stay sharp that way: soft ones make the whole picture look darker for a moment, as a screen gives less light for them.
+    const scale = s.draft ? Math.min(1, Math.max((s.full && !apart ? 380 : 560) / short, 9 / gap)) : 1, deep = 2 / scale;
+    const quick = (edge, tinted) => {
+      if (scale === 1) return edge;
+      const across = Math.max(2, Math.ceil(w * scale) + 1), down = Math.max(2, Math.ceil(h * scale) + 1), grid = new Float32Array(across * down), colours = tinted && new Uint8ClampedArray(3 * across * down);
+      for (let y = 0, i = 0; y < down; y++) for (let x = 0; x < across; x++, i++) {
+        grid[i] = Math.max(-deep, Math.min(deep, edge(x / scale, y / scale)));
+        if (tinted) for (let c = 0; c < 3; c++) colours[3 * i + c] = tint[c];
+      }
+      return (x, y) => {
+        x *= scale; y *= scale;
+        const left = x | 0, top = y | 0, i = top * across + left, fx = x - left, fy = y - top, a = grid[i], b = grid[i + across];
+        if (tinted) { let from = i, best = grid[i]; for (const n of [i + 1, i + across, i + across + 1]) if (grid[n] > best) { best = grid[n]; from = n; } tint[0] = colours[3 * from]; tint[1] = colours[3 * from + 1]; tint[2] = colours[3 * from + 2]; }
+        return a + (grid[i + 1] - a) * fx + (b + (grid[i + across + 1] - b) * fx - a - (grid[i + 1] - a) * fx) * fy;
+      };
     };
-    const finish = pixel => scale < 1 ? rough(pixel) : pixel;
     const upright = s.shape === 'circle' || s.shape === 'ring' || name !== s.shape && name === 'square' ? 45 : 0, tint = [0, 0, 0];
     const pattern = (grid, degrees, tints) => {                                                  // grid: how much ink, 0 to 1
       const turn = (degrees + (scatter ? 0 : s.angle)) * Math.PI / 180, cos = Math.cos(turn) / gap, sin = Math.sin(turn) / gap, back = gap * gap;
       let lastU = NaN, lastV = NaN, large = 0;
-      return (x, y) => {
+      const edge = quick((x, y) => {                                                      // how far this place is inside a shape, in pixels
         x += .5 - w / 2; y += .5 - h / 2;
         per = 1;
         shape(x * cos + y * sin, y * cos - x * sin);
@@ -1211,25 +1220,25 @@
           large = fit[Math.round(unit(between(grid, gw, gh, u, v)) * 256)];
           if (tints) for (let c = 0; c < 3; c++) tint[c] = between(tints[c], gw, gh, u, v);
         }
-        const k = (large - reach) * per * gap * scale + .5;
-        return k < 0 ? 0 : k > 1 ? 1 : k;
-      };
+        return (large - reach) * per * gap;
+      }, tints);
+      return (x, y) => { const k = edge(x, y) + .5; return k < 0 ? 0 : k > 1 ? 1 : k; };
     };
     if (!s.full) {
       const print = pattern(tones(small, adjust, w, h).map(l => 1 - lift[Math.round(l)]), upright);
-      return finish((out, x, y) => { const k = print(x, y); for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * k; });
+      return (out, x, y) => { const k = print(x, y); for (let c = 0; c < 3; c++) out[c] = light[c] + (dark[c] - light[c]) * k; };
     }
     if (apart) {                                                                        // four inks would lie on top of each other: here each shape has a colour of its own, darker than the picture as there is paper around it
       const planes = adjusted(small, adjust, w, h), amount = planes[0].map((_, i) => Math.sqrt(unit(Math.max(...planes.map((plane, c) => 1 - plane[i] / Math.max(1, light[c]))))));
       const print = pattern(amount, upright, planes.map((plane, c) => plane.map((v, i) => clamp(v + (light[c] - (light[c] - v) / Math.max(.05, amount[i] * most) - v) * .4))));
-      return finish((out, x, y) => { const k = print(x, y); for (let c = 0; c < 3; c++) out[c] = light[c] + (tint[c] - light[c]) * k; });
+      return (out, x, y) => { const k = print(x, y); for (let c = 0; c < 3; c++) out[c] = light[c] + (tint[c] - light[c]) * k; };
     }
     const planes = adjusted(small, adjust, w, h).map(plane => plane.map(v => 1 - lift[Math.round(v)])), under = planes[0].map((c, i) => Math.min(c, planes[1][i], planes[2][i]) ** 2);
     const [cyan, magenta, yellow] = planes.map((plane, n) => pattern(plane.map((v, i) => v - under[i] * .6), (six ? [15, -15, 0] : [15, 75, 0])[n])), black = pattern(under, six ? 30 : 45);
-    return finish((out, x, y) => {
+    return (out, x, y) => {
       const c = cyan(x, y), m = magenta(x, y), e = yellow(x, y), k = 1 - .88 * black(x, y);
       out[0] = light[0] * (1 - c) * (1 - .1 * m) * k; out[1] = light[1] * (1 - .36 * c) * (1 - .95 * m) * (1 - .1 * e) * k; out[2] = light[2] * (1 - .08 * c) * (1 - .45 * m) * (1 - .95 * e) * k;
-    });
+    };
   };
 
   // Reads the picture from one new canvas and puts the result on another, `ctx`. Chrome on some phones filtered its own result again, more
