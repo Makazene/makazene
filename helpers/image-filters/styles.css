@@ -58,8 +58,10 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 .look[hidden] { display: none; }
 #own-look .look { flex-direction: row; gap: 10px; width: 100%; padding: 6px; font-size: 13px; }
 #own-look .look canvas { width: 34px; }
-#groups { display: flex; gap: 2px; margin: 10px 0 8px; padding: 3px; border-radius: 10px; background: rgba(92, 62, 41, 0.09); }
-.group { position: relative; flex: 1 1 auto; padding: 7px 4px; border: 0; border-radius: 8px; background: none; color: var(--accent-dark); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+#groups { display: flex; flex-wrap: wrap; gap: 2px; margin: 10px 0 8px; padding: 3px; border-radius: 10px; background: rgba(92, 62, 41, 0.09); }
+#groups .new-line { flex: 0 0 100%; height: 0; margin-top: -2px; }
+.group { position: relative; flex: 1 1 auto; white-space: nowrap; padding: 7px 4px; border: 0; border-radius: 8px; background: none; color: var(--accent-dark); font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; }
+.group::before { content: attr(data-name); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 700; }      /* (as wide as when it is chosen, so that the others stay in place) */
 .group:hover { background: rgba(255, 255, 255, 0.5); }
 .group[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(92, 62, 41, 0.25); font-weight: 700; }
 .group:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.4); }

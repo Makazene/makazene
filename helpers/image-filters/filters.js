@@ -89,7 +89,7 @@
     ['Riso', { effect: 'dots', contrast: 25, grain: 30, size: 20, dark: '#d8352a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'grain']],
     ['Screen print', { effect: 'steps', contrast: 20, dark: '#14323a', light: '#f3c14b' }, ['dark', 'light', 'brightness', 'contrast']],
     ['Stamp', { effect: 'solid', contrast: 10, dark: '#b3241c', light: '#fbf7ee' }, ['dark', 'light', 'darkness', 'size:Smoothness']],
-    ['Pixels', { effect: 'pixels', contrast: 15 }, ['size:Pixel size', 'brightness', 'contrast', 'dark', 'light']],
+    ['Pixellated', { effect: 'pixels', contrast: 15 }, ['size:Pixel size', 'brightness', 'contrast', 'dark', 'light']],
     ['Photocopy', { effect: 'copy', contrast: 20 }, ['passes', 'darkness', 'contrast', 'dark', 'light', 'seed']],
     ['Worn riso', { effect: 'rough', contrast: 25, size: 20, dark: '#14655a', light: '#f7f1e3' }, ['dark', 'light', 'size:Dot size', 'wear', 'seed']],
     ['Letterpress', { effect: 'press', contrast: 10, brightness: 10, size: 20, dark: '#24211d', light: '#f2ead8' }, ['dark', 'light', 'darkness', 'wear', 'size:Smoothness', 'seed']],
@@ -908,7 +908,7 @@
       const UNIT = 1000, blur = s.slip / 100, letter = UNIT * (.011 + .1 * size), soft = letter * .3 * Math.pow(blur, 1.8);      // (how far the blur spreads)
       const k = Math.min(1, Math.min(1300, 2500 / soft) / short), canvas = document.createElement('canvas'), gw = canvas.width = Math.max(1, Math.round(w * k)), gh = canvas.height = Math.max(1, Math.round(h * k));      // a blurred page needs fewer pixels
       const ctx = canvas.getContext('2d', { willReadFrequently: true }), turn = s.angle * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn), across = w / short * UNIT, down = h / short * UNIT;
-      const wide = across * Math.abs(cos) + down * Math.abs(sin), high = across * Math.abs(sin) + down * Math.abs(cos), step = letter * s.leading / 100, margin = UNIT * .03, room = wide - 2 * margin;
+      const wide = across * Math.abs(cos) + down * Math.abs(sin), high = across * Math.abs(sin) + down * Math.abs(cos), step = letter * s.leading / 100, over = letter * .6, room = wide + 2 * over;      // over: how far the lines run off the picture, on both sides
       const [name, , kind] = FONTS[s.font], away = Math.min(1, blur * 1.6), ox = random() * 256, oy = random() * 256;
       // Laid out on a page of which the shorter side is always 1000, so that the lines break at the same words at every size.
       ctx.font = `${letter}px "${name}", ${kind}`; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#fff';
@@ -917,7 +917,7 @@
       if (words.filter(word => word === '\n').length === 1) words.pop();                   // one paragraph runs on into its own beginning
       const pen = gw / across;                                                            // the page is turned around the middle of the picture, and is large enough to reach its corners
       ctx.setTransform(pen * cos, pen * sin, -pen * sin, pen * cos, gw / 2 - pen * (cos * wide - sin * high) / 2, gh / 2 - pen * (sin * wide + cos * high) / 2);
-      let y = margin + letter * .8, at = 0;
+      let y = letter * .4, at = 0;                                                       // (the top of the first line is cut off as well)
       while (words.length && y < high + letter) {                                         // over and over, until the page is full
         const line = [];
         let used = 0, ended = false;
@@ -929,7 +929,7 @@
           line.push(word); used += more; at++;
         }
         const gap = space + (!ended && line.length > 1 ? (room - used) / (line.length - 1) : 0);
-        let x = margin;
+        let x = -over;
         for (const word of line) {
           ctx.fillText(word, x, y);
           x += widthOf(word) + gap;
@@ -1639,21 +1639,22 @@
 
   // The recipes are shown one group at a time, in this order (each has to be in one of them); "Make your own" has a place of its own above them.
   const GROUPS = {
-    Photo: ['Black & white', 'Noir', 'Noir spot', 'Old photo', 'Vignette', 'Focus point', 'Frame'],
+    'Photo effects': ['Black & white', 'Noir', 'Noir spot', 'Old photo', 'Vignette', 'Focus point'],
     Film: Object.values(FILMS).map(film => film.name),
-    Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Halftone', 'Photo mosaic', 'Stamp', 'Letterpress', 'Engraving'],
-    Darkroom: ['Ghost text', 'Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram', 'Tarnished'],
-    Worn: ['Photocopy', 'Fax', 'Carbon copy', 'Worn riso', 'Misprint'],
-    Screens: ['Pixels', 'Game Boy Camera', 'Sinclair Spectrum', 'Commodore 64', 'Old PC', 'Teletext', 'Text characters', 'Old screen', 'Bad VCR', 'Saved too often']
+    Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Halftone', 'Stamp', 'Letterpress', 'Engraving', 'Misprint'],
+    Darkroom: ['Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram'],
+    Degradation: ['Photocopy', 'Fax', 'Carbon copy', 'Worn riso', 'Tarnished'],
+    Screens: ['Pixellated', 'Game Boy Camera', 'Sinclair Spectrum', 'Commodore 64', 'Old PC', 'Teletext', 'Text characters', 'Old screen', 'Bad VCR', 'Saved too often'],
+    'Special effects': ['Ghost text', 'Frame', 'Photo mosaic']
   };
   const groups = Object.entries(GROUPS).map(([name, names]) => {
     const tab = document.createElement('button');
-    tab.type = 'button'; tab.className = 'group'; tab.textContent = name;
+    tab.type = 'button'; tab.className = 'group'; tab.textContent = tab.dataset.name = name;
     tab.addEventListener('click', () => showGroup(name));
     $('groups').append(tab);
     return { name, tab, looks: names.map(each => buttons.find(({ item }) => item.name === each)) };
   });
-  if (groups.length > 5) $('groups').style.cssText = `display: grid; grid-template-columns: repeat(${Math.ceil(groups.length / 2)}, 1fr)`;          // more do not fit on one line: two even ones
+  groups[Math.ceil(groups.length / 2)].tab.before(Object.assign(document.createElement('span'), { className: 'new-line' }));               // on two lines
   $('own-look').append(buttons[0].button);
   for (const { looks } of groups) for (const { button } of looks) $('looks').append(button);
   function showGroup(name) {
@@ -1662,7 +1663,7 @@
       for (const { button } of group.looks) button.hidden = group.name !== name;
     }
   }
-  showGroup('Photo');
+  showGroup('Photo effects');
 
   function drawThumbs() {
     const turn = ++thumbs, square = document.createElement('canvas'), [p] = choice, base = p && under(p.sample, p, p.sample.width / p.w, applied);
