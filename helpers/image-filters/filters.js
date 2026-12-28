@@ -47,7 +47,7 @@
     })).then(ready);
   }
 
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', shape: 'circle', full: false, apart: false, spots: null, frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', shape: 'circle', full: false, apart: false, spots: null, side: 'outside', frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // ---------- films ----------
   // In the style of well-known films: set by eye, from descriptions of them and next to other people's versions. contrast: 0 is as it was. black and white: the darkest and the lightest
   // tone. bright: how much the middle tones are lifted. colour: 1 is as it was. hues: [which hue in degrees, how wide, turned by, stronger, lighter].
@@ -75,6 +75,7 @@
     ['Make your own', {}, []],                                                            // (has all the controls: see arrange)
     ['Black & white', { colour: 0, contrast: 8 }, ['brightness', 'contrast', 'grain']],
     ['Noir', { colour: 0, contrast: 45, brightness: -8, edges: 55, grain: 30 }, ['contrast', 'edges', 'grain']],
+    ['Noir spot', { effect: 'noir', colour: 0, wear: 60, slip: 45, size: 35 }, ['side', 'size:Circle size', 'wear:Noir', 'slip:Gradual', 'mark', 'brightness', 'contrast', 'grain']],
     ['Old photo', { colour: 60, warmth: 35, fade: 45, edges: 25, grain: 25 }, ['fade', 'warmth', 'edges', 'grain']],
     ['Vignette', { effect: 'vignette', size: 40, wear: 70, slip: 60 }, ['size:Circle size', 'wear:Strength', 'slip:Gradual', 'mark', 'brightness', 'contrast']],
     ['Focus point', { effect: 'focus' }, ['size:Circle size', 'wear:Blur', 'slip:Gradual', 'mark', 'brightness', 'contrast']],
@@ -118,13 +119,13 @@
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, shapes: TWO, mosaic: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
     press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'], border: ['light:Frame colour'],
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
-  const SIZED = { dots: 'Dot size', shapes: 'Shape size', mosaic: 'Photo size', focus: 'Circle size', vignette: 'Circle size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
+  const SIZED = { dots: 'Dot size', shapes: 'Shape size', mosaic: 'Photo size', focus: 'Circle size', vignette: 'Circle size', noir: 'Circle size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
     lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides', engraved: 'Line spacing',
     bright: 'Pixel size', muted: 'Pixel size', pocket: 'Pixel size', pc: 'Pixel size', teletext: 'Block size', letters: 'Letter size' };      // what the size means to an effect; the others have none
-  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility', focus: 'Blur', vignette: 'Strength',
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility', focus: 'Blur', vignette: 'Strength', noir: 'Noir',
     lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching', bright: 'Dots', muted: 'Dots', pocket: 'Dots', pc: 'Dots' };
-  const SLIPS = { focus: 'Gradual', vignette: 'Gradual', misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
+  const SLIPS = { focus: 'Gradual', vignette: 'Gradual', noir: 'Gradual', misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
     lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust', engraved: 'Waviness', pocket: 'Edge strength' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   for (const [effect, film] of Object.entries(FILMS)) { SLIPS[effect] = 'Grain'; if (!film.mix) WORN_BY[effect] = 'Strength'; }
@@ -1342,7 +1343,7 @@
   // A part in focus, and the rest more and more out of focus, as with a lens: every point of light becomes a disc. The picture is blurred a few
   // times, each time with larger discs, and every pixel is taken from the two copies nearest to the blur that it needs.
   const FOCUS = { circle: .8, blur: .05, away: slip => .03 + 1.3 * (slip / 100) ** 1.3 };       // at 100, as shares of the shorter side; away: how far from the circle it is at its strongest
-  const SPOTTED = ['focus', 'vignette'];                                                  // the effects around a point
+  const SPOTTED = ['focus', 'vignette', 'noir'];                                                  // the effects around a point
   let blurs = [];                                                                         // the last few blurred copies: they stay the same while the point moves
   // across: the most pixels on the shorter side of a copy; disc: the most pixels in the radius of a disc.
   function* blurred(source, w, h, radius, across, radii, disc) {
@@ -1441,6 +1442,26 @@
       const t = Math.min(1, away / long), k = 1 - strength * t * t * (3 - 2 * t);
       let even = x * .7548776662 + y * .5698402910; even -= even | 0;                     // (spreads the rounding, or a smooth sky would show steps)
       for (let c = 0; c < 3; c++) out[c] = out[c] * k + even | 0;
+    };
+  };
+
+  // Black and white, with more and more black, contrast and grain outside the circle; or most inside it, and less and less outside.
+  WORN.noir = ({ s, w, h, short, size, adjust }) => {
+    const { x: spotX, y: spotY } = s.spot || { x: .5, y: .5 }, middleX = spotX * w - .5, middleY = spotY * h - .5, near = short * FOCUS.circle * size, long = short * FOCUS.away(s.slip), much = s.wear / 100, inside = s.side === 'inside';
+    const steep = 3 + 9 * much, bend = v => 1 / (1 + Math.exp(-steep * (v - .5 - .12 * much))), low = bend(0), high = bend(1), share = Math.min(1, much * 1.5);
+    const deep = Float32Array.from({ length: 257 }, (_, i) => { const v = Math.min(1, i / 255); return 255 * (v * (1 - share) + share * (bend(v ** (1 + .8 * much)) - low) / (high - low)); });
+    const cell = Math.max(1, short / 650), rough = 40 * much;
+    return (out, x, y) => {
+      const l = .299 * out[0] + .587 * out[1] + .114 * out[2], dx = x - middleX, dy = y - middleY, away = Math.sqrt(dx * dx + dy * dy);
+      const t = unit((away - near) / long), k = inside ? 1 - t * t * (3 - 2 * t) : t * t * (3 - 2 * t);
+      let v = l;
+      if (k) {
+        const i = l | 0, dark = deep[i] + (deep[i + 1] - deep[i]) * (l - i);
+        v += (dark - l) * k + grainAt(x / cell + 91, y / cell + 37) * rough * k;
+      }
+      let even = x * .7548776662 + y * .5698402910; even -= even | 0;                     // (spreads the rounding, or a smooth sky would show steps)
+      out[0] = out[1] = out[2] = clamp(v + even | 0);
+      adjust(out, x, y);
     };
   };
 
@@ -1618,7 +1639,7 @@
 
   // The recipes are shown one group at a time, in this order (each has to be in one of them); "Make your own" has a place of its own above them.
   const GROUPS = {
-    Photo: ['Black & white', 'Noir', 'Old photo', 'Vignette', 'Focus point', 'Frame'],
+    Photo: ['Black & white', 'Noir', 'Noir spot', 'Old photo', 'Vignette', 'Focus point', 'Frame'],
     Film: Object.values(FILMS).map(film => film.name),
     Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Halftone', 'Photo mosaic', 'Stamp', 'Letterpress', 'Engraving'],
     Darkroom: ['Ghost text', 'Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram', 'Tarnished'],
@@ -1698,7 +1719,7 @@
       if (name === 'seed') {
         $('shuffle').hidden = false;
         box.append($('shuffle'));
-      } else if (['text', 'font', 'lens', 'shape', 'apart', 'full', 'mark', 'frame', 'border'].includes(name)) {
+      } else if (['text', 'font', 'lens', 'shape', 'apart', 'full', 'mark', 'side', 'frame', 'border'].includes(name)) {
         $(`${name}-row`).hidden = false;
         box.append($(`${name}-row`));
         if (name === 'mark') box.append($('mark-note'));
@@ -1721,7 +1742,7 @@
     const own = recipe === OWN, { effect: kind } = recipe.values;
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
-    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('shape-row').hidden = $('apart-row').hidden = $('full-row').hidden = $('mark-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
+    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('shape-row').hidden = $('apart-row').hidden = $('full-row').hidden = $('mark-row').hidden = $('side-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
     if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => { finished = new WeakMap(); tool.update(); });
     $('text').placeholder = kind === 'letters' ? 'Type here to make the picture out of your own words. Leave it empty for symbols.' : '';
     $('swap-inks').textContent = kind === 'letters' ? 'Swap colours' : 'Swap ink and paper';
@@ -1734,7 +1755,7 @@
     $('shuffle').textContent = random ? 'Shuffle the circles' : 'Shuffle the marks';
     place($('settings'), own ? ADJUST : fitting(recipe.controls));
     if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : SPOTTED.includes(kind) ? ['mark'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'focus', 'vignette', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : SPOTTED.includes(kind) ? [...(kind === 'noir' ? ['side'] : []), 'mark'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'focus', 'vignette', 'noir', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
@@ -1780,7 +1801,7 @@
     settling = setTimeout(() => { settled = true; if (SLOW.includes(recipe.values.effect)) tool.update(); }, 180);
     for (const { name, input, output } of sliders) { const value = name === 'darkness' ? 0 - values.brightness : values[name]; input.value = value; output.textContent = value; }
     effect.value = values.effect;
-    $('font').value = values.font; $('lens').value = values.lens; $('shape').value = values.shape; $('full').checked = values.full; $('apart').checked = values.apart; $('frame').checked = values.frame;
+    $('font').value = values.font; $('lens').value = values.lens; $('side').value = values.side; $('shape').value = values.shape; $('full').checked = values.full; $('apart').checked = values.apart; $('frame').checked = values.frame;
     for (const button of widths) button.setAttribute('aria-pressed', String(Number(button.dataset.width) === values.border));
     $('border-slider').value = values.border;                                             // (stops at its end for a larger width typed in the box)
     if (document.activeElement !== $('border-number')) { $('border-number').value = values.border; $('border-number').setAttribute('aria-invalid', 'false'); }
@@ -1804,6 +1825,7 @@
   });
   effect.addEventListener('change', () => { recipe.values.effect = effect.value; if (FILMS[effect.value]) Object.assign(recipe.values, { wear: 100, slip: 50 }); arrange(); update(); });
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
+  $('side').addEventListener('change', () => { recipe.values.side = $('side').value; update(); });
   $('lens').addEventListener('change', () => { recipe.values.lens = $('lens').value; update(); });
   $('shape').addEventListener('change', () => { recipe.values.shape = $('shape').value; arrange(); update(); });
   $('apart').addEventListener('change', () => { recipe.values.apart = $('apart').checked; update(); });
