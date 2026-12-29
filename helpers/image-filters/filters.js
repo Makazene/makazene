@@ -47,7 +47,7 @@
     })).then(ready);
   }
 
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', shape: 'circle', full: false, apart: false, spots: null, side: 'outside', frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', shape: 'circle', full: false, apart: false, spots: null, side: 'outside', patch: true, folds: 'four', frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // ---------- films ----------
   // In the style of well-known films: set by eye, from descriptions of them and next to other people's versions. contrast: 0 is as it was. black and white: the darkest and the lightest
   // tone. bright: how much the middle tones are lifted. colour: 1 is as it was. hues: [which hue in degrees, how wide, turned by, stronger, lighter].
@@ -98,6 +98,8 @@
     ['Fax', { effect: 'fax', contrast: 20, brightness: 8, size: 20, dark: '#2b2a33', light: '#e9e6dc' }, ['wear:Bad line', 'size:Coarseness', 'darkness', 'contrast', 'seed']],
     ['Saved too often', { effect: 'jpeg', contrast: 20, colour: 140, size: 40, wear: 70 }, ['wear:Times saved', 'size:Block size', 'colour', 'contrast']],
     ['Scratched negative', { effect: 'scratched', contrast: 8, fade: 15, grain: 25, wear: 65, slip: 55 }, ['wear:Scratches', 'slip:Dust and hairs', 'fade', 'grain', 'seed']],
+    ['Sun-bleached', { effect: 'sun', size: 22, wear: 50, slip: 30 }, ['wear:Sunlight', 'slip:Uneven', 'patch', 'size:Patch size', 'mark:Outline', 'brightness', 'contrast']],
+    ['Carried in a wallet', { effect: 'wallet', wear: 60, slip: 45, light: '#ede6d4' }, ['folds', 'wear:Wear', 'slip:Cracks', 'brightness', 'contrast', 'light:Paper', 'seed']],
     ['Bad VCR', { effect: 'tape', contrast: 5, colour: 125 }, ['wear:Tracking errors', 'slip:Colour bleeding', 'colour', 'brightness', 'seed']],
     ['Old screen', { effect: 'screen', contrast: 10, colour: 125, brightness: 8 }, ['size:Line size', 'wear:Glow', 'slip:Curve', 'colour', 'brightness']],
     ['Ghost text', { effect: 'text', contrast: 5, size: 18, wear: 60, slip: 45, light: '#fff3dc' }, ['text', 'font', 'size:Text size', 'leading', 'angle', 'wear:Visibility', 'slip:Blur', 'light:Text colour']],
@@ -117,15 +119,15 @@
   ].map(([name, start, controls]) => ({ name, start: { ...PLAIN, ...start }, values: { ...PLAIN, ...start }, controls }));      // values: as changed by the person
   const OWN = RECIPES[0], ADJUST = ['brightness', 'contrast', 'colour', 'warmth', 'fade', 'edges', 'grain'];
   const TWO = ['dark', 'light'], INKS = { duotone: TWO, dots: TWO, shapes: TWO, mosaic: TWO, copy: TWO, solid: TWO, steps: TWO, pixels: TWO, rough: TWO, carbon: TWO, fax: TWO,
-    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'], border: ['light:Frame colour'],
+    press: TWO, text: ['light:Text colour'], lifted: ['light:Paper'], chemical: TWO, gum: ['light:Paper'], lith: TWO, engraved: TWO, pocket: TWO, letters: ['light:Letters', 'dark:Background'], border: ['light:Frame colour'], wallet: ['light:Paper'],
     misprint: ['dark', 'second', 'light'] };                             // the colours that each effect is printed with
-  const SIZED = { dots: 'Dot size', shapes: 'Shape size', mosaic: 'Photo size', focus: 'Circle size', vignette: 'Circle size', noir: 'Circle size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
+  const SIZED = { dots: 'Dot size', shapes: 'Shape size', mosaic: 'Photo size', focus: 'Circle size', vignette: 'Circle size', noir: 'Circle size', sun: 'Patch size', comic: 'Dot size', copy: 'Shadow size', solid: 'Smoothness', pixels: 'Pixel size',
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
     lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides', engraved: 'Line spacing',
     bright: 'Pixel size', muted: 'Pixel size', pocket: 'Pixel size', pc: 'Pixel size', teletext: 'Block size', letters: 'Letter size' };      // what the size means to an effect; the others have none
-  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility', focus: 'Blur', vignette: 'Strength', noir: 'Noir',
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility', focus: 'Blur', vignette: 'Strength', noir: 'Noir', sun: 'Sunlight', wallet: 'Wear',
     lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching', bright: 'Dots', muted: 'Dots', pocket: 'Dots', pc: 'Dots' };
-  const SLIPS = { focus: 'Gradual', vignette: 'Gradual', noir: 'Gradual', misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
+  const SLIPS = { focus: 'Gradual', vignette: 'Gradual', noir: 'Gradual', sun: 'Uneven', wallet: 'Cracks', misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
     lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust', engraved: 'Waviness', pocket: 'Edge strength' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   for (const [effect, film] of Object.entries(FILMS)) { SLIPS[effect] = 'Grain'; if (!film.mix) WORN_BY[effect] = 'Strength'; }
@@ -1343,7 +1345,7 @@
   // A part in focus, and the rest more and more out of focus, as with a lens: every point of light becomes a disc. The picture is blurred a few
   // times, each time with larger discs, and every pixel is taken from the two copies nearest to the blur that it needs.
   const FOCUS = { circle: .8, blur: .05, away: slip => .03 + 1.3 * (slip / 100) ** 1.3 };       // at 100, as shares of the shorter side; away: how far from the circle it is at its strongest
-  const SPOTTED = ['focus', 'vignette', 'noir'];                                                  // the effects around a point
+  const SPOTTED = ['focus', 'vignette', 'noir', 'sun'];                                           // the effects around a point
   let blurs = [];                                                                         // the last few blurred copies: they stay the same while the point moves
   // across: the most pixels on the shorter side of a copy; disc: the most pixels in the radius of a disc.
   function* blurred(source, w, h, radius, across, radii, disc) {
@@ -1462,6 +1464,83 @@
       let even = x * .7548776662 + y * .5698402910; even -= even | 0;                     // (spreads the rounding, or a smooth sky would show steps)
       out[0] = out[1] = out[2] = clamp(v + even | 0);
       adjust(out, x, y);
+    };
+  };
+
+  // A poster from a shop window. The light takes the yellow ink first, then the red, and hardly the blue and the black. Something square covered
+  // a part of it all that time. LEAN: how far that is turned, in radians.
+  const LEAN = .05, POSTER = { inks: [[.05, .62, .86], [.88, .12, .5], [1, .9, .08], [.1, .1, .12]], half: [9, 2.6, 1.1, 14] };      // half: the years in which half of the ink goes
+  WORN.sun = ({ s, w, h, short, size, adjust, random }) => {
+    const years = 10 * (s.wear / 100) ** 1.4, uneven = s.slip / 100, { one } = cloudsOf(random), cell = short / UNITS, { inks, half } = POSTER, STEPS = 256, old = Math.min(1, years / 5);
+    const left = half.map(each => Float32Array.from({ length: STEPS + 1 }, (_, i) => .5 ** (years * (i / STEPS * 2) / each)));      // how much is left where the light was 0 to 2 times as strong
+    const { x: spotX, y: spotY } = s.spot || { x: .5, y: .5 }, middleX = spotX * w - .5, middleY = spotY * h - .5, reach = short * FOCUS.circle * size, cos = Math.cos(LEAN), sin = Math.sin(LEAN), edge = Math.max(.7, short / 900);
+    const amount = [0, 0, 0, 0], paper = [1 - .01 * old, 1 - .01 * old, 1 - .045 * old];
+    return (out, x, y) => {
+      adjust(out, x, y);
+      let bare = 1;
+      if (s.patch) {
+        const dx = x - middleX, dy = y - middleY;
+        bare = unit(.5 + (Math.max(Math.abs(dx * cos + dy * sin), Math.abs(dy * cos - dx * sin)) - reach) / (2 * edge));
+        if (!bare) return;
+      }
+      const at = Math.round(unit(.5 + .8 * uneven * one(x / cell, y / cell, 330, 330, 1)) * STEPS), black = (1 - Math.max(out[0], out[1], out[2]) / 255) * .9, kept = left[1][at];
+      for (let i = 0; i < 3; i++) amount[i] = unit((1 - out[i] / 255 - black) / (1 - black));
+      amount[3] = black;
+      for (let c = 0; c < 3; c++) {
+        let fresh = 1, faded = 1;
+        for (let i = 0; i < 4; i++) { const v = amount[i], less = 1 - inks[i][c]; fresh *= 1 - v * less; faded *= 1 - v * left[i][at] * less; }
+        const v = 255 * paper[c] * (faded + (out[c] / 255 - fresh) * kept);                 // (what these inks cannot print fades as well)
+        out[c] = clamp(out[c] + (v - out[c]) * bare);
+      }
+    };
+  };
+
+  // Folded and carried about for years: the picture comes off along the folds, where they cross, at the edges and most of all at the corners.
+  WORN.wallet = ({ s, w, h, short, adjust, random, light }) => {
+    const { one, clouds } = cloudsOf(random), cell = short / UNITS, wide = w / cell, high = h / cell, much = s.wear / 100, years = 1.15 * much ** .8, cracked = s.slip / 100;
+    const folds = (length, parts) => Array.from({ length: parts - 1 }, (_, i) => length * (i + 1) / parts + (random() - .5) * 10), long = s.folds === 'eight' ? 4 : 2, other = s.folds === 'once' ? 1 : 2;
+    const upright = folds(wide, high > wide ? other : long), level = folds(high, high > wide ? long : other);
+    // For each column (and row): the distance to its fold, how much that and the edge wear it, and the light on the paper, which bends to and fro.
+    const along = (pixels, length, lines) => {
+      const far = new Float32Array(pixels), worn = new Float32Array(pixels), lit = new Float32Array(pixels);
+      for (let i = 0; i < pixels; i++) {
+        const v = (i + .5) / cell, n = lines.reduce((best, line, k) => Math.abs(line - v) < Math.abs(lines[best] - v) ? k : best, 0), d = lines.length ? v - lines[n] : 1e4;
+        far[i] = d; worn[i] = .42 * Math.exp(-Math.abs(d) / 40) + .3 * Math.exp(-Math.min(v, length - v) / 48);
+        lit[i] = 1 + .07 * Math.min(1, 2 * much) * Math.sign(d) * (n % 2 ? -1 : 1) * Math.exp(-Math.abs(d) / 115);
+      }
+      return { far, worn, lit };
+    };
+    const across = along(w, wide, upright), down = along(h, high, level);
+    // Fine cracks that start at the folds.
+    const k = Math.min(1, 1500 / short), canvas = document.createElement('canvas'), gw = canvas.width = Math.max(1, Math.round(w * k)), gh = canvas.height = Math.max(1, Math.round(h * k)), ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.setTransform(gw / wide, 0, 0, gh / high, 0, 0); ctx.strokeStyle = '#fff'; ctx.lineJoin = 'round';
+    const lines = [...upright.map(at => [at, true]), ...level.map(at => [at, false])], count = Math.round(110 * cracked * Math.min(1, 1.4 * much) * lines.length / 2 * Math.sqrt(Math.max(wide, high) / 1100));
+    for (let i = 0; i < count; i++) {
+      const [at, up] = lines[Math.floor(random() * lines.length)];
+      let x = up ? at : random() * wide, y = up ? random() * high : at, turn = (up ? 0 : Math.PI / 2) + (random() - .5) * 1.8 + (random() < .5 ? Math.PI : 0);
+      ctx.globalAlpha = .45 + .45 * random(); ctx.lineWidth = .7 + .8 * random(); ctx.beginPath(); ctx.moveTo(x, y);
+      for (let n = 3 - 16 * Math.log(1 - .98 * random()); n > 0; n--) { x += 3 * Math.cos(turn); y += 3 * Math.sin(turn); turn += (random() - .5) * .75; ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    const d = ctx.getImageData(0, 0, gw, gh).data, cracks = new Uint8Array(gw * gh);
+    for (let i = 0; i < cracks.length; i++) cracks[i] = d[4 * i + 3];
+    canvas.width = canvas.height = 0;
+    const soft = Math.max(.05, .06 / Math.max(.2, cell)), grey = .3 * Math.min(1, years), dim = 1 - .13 * years, lift = [30 * years, 28 * years, 23 * years];
+    return (out, x, y) => {
+      adjust(out, x, y);
+      const u = (x + .5) / cell, v = (y + .5) / cell, lit = across.lit[x] * down.lit[y], l = .299 * out[0] + .587 * out[1] + .114 * out[2], fx = Math.abs(across.far[x]), fy = Math.abs(down.far[y]), side = Math.min(u, wide - u), end = Math.min(v, high - v);
+      for (let c = 0; c < 3; c++) out[c] = clamp(((out[c] + (l - out[c]) * grey) * dim + lift[c]) * lit);
+      let gone = cracked && count ? between(cracks, gw, gh, (x + .5) / w * gw - .5, (y + .5) / h * gh - .5) / 255 : 0, wear = across.worn[x] + down.worn[y];
+      const near = Math.min(fx, fy, side, end);
+      if (near < 60) {
+        const shake = 4 * clouds(u, v, 40, 1), broad = 3.2 + 5.5 * (.5 + one(u, v, 210, 210, 2));
+        wear += Math.exp(-Math.abs(fx + shake) / broad) + Math.exp(-Math.abs(fy + shake) / broad) + .62 * Math.exp(-Math.min(side, end) / 5) + 1.1 * Math.exp(-Math.hypot(side, end) / 24) + (fx + fy < 150 ? 1.3 * Math.exp(-Math.hypot(fx, fy) / 13) : 0);
+      }
+      wear *= years;
+      if (wear > .2) gone = Math.max(gone, rise(wear - .8 - .75 * (one(u, v, 5.5, 5.5, 3) + .4 * one(u, v, 2.4, 2.4, 4)) - .3 * clouds(u, v, 42, 5), -soft, soft));
+      if (!gone) return;
+      const page = lit * (.98 + .05 * one(u, v, 3, 3, 6));
+      for (let c = 0; c < 3; c++) out[c] += (clamp(light[c] * page) - out[c]) * gone;
     };
   };
 
@@ -1604,7 +1683,7 @@
   }
 
   // For the effects around a point, every picture has its own point. spots: a Map of the pictures to theirs, { x, y } as shares of the width and height.
-  const spotOf = ({ spots }, p) => spots && spots.get(p) || { x: .5, y: .5 };
+  const spotOf = ({ spots, effect }, p) => spots && spots.get(p) || (effect === 'sun' ? { x: .7, y: .72 } : { x: .5, y: .5 });
   const ownSpot = (s, p) => SPOTTED.includes(s.effect) ? { ...s, spot: spotOf(s, p) } : s;
   function* draw(canvas, source, p, scale, settings) {
     const { layers = [] } = settings, from = yield* under(source, p, scale, layers), first = from === source;
@@ -1643,7 +1722,7 @@
     Film: Object.values(FILMS).map(film => film.name),
     Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Halftone', 'Stamp', 'Letterpress', 'Engraving', 'Misprint'],
     Darkroom: ['Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram'],
-    Degradation: ['Photocopy', 'Fax', 'Carbon copy', 'Worn riso', 'Tarnished'],
+    Degradation: ['Photocopy', 'Fax', 'Carbon copy', 'Worn riso', 'Tarnished', 'Sun-bleached', 'Carried in a wallet'],
     Screens: ['Pixellated', 'Game Boy Camera', 'Sinclair Spectrum', 'Commodore 64', 'Old PC', 'Teletext', 'Text characters', 'Old screen', 'Bad VCR', 'Saved too often'],
     'Special effects': ['Ghost text', 'Frame', 'Photo mosaic']
   };
@@ -1720,10 +1799,10 @@
       if (name === 'seed') {
         $('shuffle').hidden = false;
         box.append($('shuffle'));
-      } else if (['text', 'font', 'lens', 'shape', 'apart', 'full', 'mark', 'side', 'frame', 'border'].includes(name)) {
+      } else if (['text', 'font', 'lens', 'shape', 'apart', 'full', 'mark', 'side', 'patch', 'folds', 'frame', 'border'].includes(name)) {
         $(`${name}-row`).hidden = false;
         box.append($(`${name}-row`));
-        if (name === 'mark') box.append($('mark-note'));
+        if (name === 'mark') { box.append($('mark-note')); $('mark-row').querySelector('span').textContent = label || 'Show circle'; }
       } else if (inks.some(i => i.name === name)) {
         const part = $(`ink-${name}`).closest('#inks > div');
         part.hidden = false; part.querySelector('label').textContent = label || inks.find(i => i.name === name).usual;
@@ -1743,7 +1822,7 @@
     const own = recipe === OWN, { effect: kind } = recipe.values;
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
-    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('shape-row').hidden = $('apart-row').hidden = $('full-row').hidden = $('mark-row').hidden = $('side-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
+    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('shape-row').hidden = $('apart-row').hidden = $('full-row').hidden = $('mark-row').hidden = $('side-row').hidden = $('patch-row').hidden = $('folds-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
     if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => { finished = new WeakMap(); tool.update(); });
     $('text').placeholder = kind === 'letters' ? 'Type here to make the picture out of your own words. Leave it empty for symbols.' : '';
     $('swap-inks').textContent = kind === 'letters' ? 'Swap colours' : 'Swap ink and paper';
@@ -1751,12 +1830,12 @@
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     // (printed in full colour, there is no ink to choose, and the strength of the colours matters)
-    const full = ['shapes', 'mosaic'].includes(kind) && recipe.values.full, random = kind === 'shapes' && recipe.values.shape === 'random';
-    const fitting = controls => [...controls.filter(name => !random || !['angle', 'apart'].includes(name)).map(name => full && name === 'dark' ? 'colour' : name), ...(random ? ['seed'] : [])];      // (random circles are always apart)
+    const full = ['shapes', 'mosaic'].includes(kind) && recipe.values.full, random = kind === 'shapes' && recipe.values.shape === 'random', open = kind === 'sun' && !recipe.values.patch;
+    const fitting = controls => [...controls.filter(name => !(random && ['angle', 'apart'].includes(name)) && !(open && /^(size|mark)/.test(name))).map(name => full && name === 'dark' ? 'colour' : name), ...(random ? ['seed'] : [])];      // (random circles are always apart)
     $('shuffle').textContent = random ? 'Shuffle the circles' : 'Shuffle the marks';
     place($('settings'), own ? ADJUST : fitting(recipe.controls));
-    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : SPOTTED.includes(kind) ? [...(kind === 'noir' ? ['side'] : []), 'mark'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'focus', 'vignette', 'noir', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle' }]].filter(([name, labels]) => labels[kind] && !(open && name === 'size')).map(([name, labels]) => `${name}:${labels[kind]}`),
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : kind === 'wallet' ? ['folds'] : kind === 'sun' ? ['patch', ...(open ? [] : ['mark:Outline'])] : SPOTTED.includes(kind) ? [...(kind === 'noir' ? ['side'] : []), 'mark'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'focus', 'vignette', 'noir', 'sun', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
@@ -1802,7 +1881,7 @@
     settling = setTimeout(() => { settled = true; if (SLOW.includes(recipe.values.effect)) tool.update(); }, 180);
     for (const { name, input, output } of sliders) { const value = name === 'darkness' ? 0 - values.brightness : values[name]; input.value = value; output.textContent = value; }
     effect.value = values.effect;
-    $('font').value = values.font; $('lens').value = values.lens; $('side').value = values.side; $('shape').value = values.shape; $('full').checked = values.full; $('apart').checked = values.apart; $('frame').checked = values.frame;
+    $('font').value = values.font; $('lens').value = values.lens; $('side').value = values.side; $('folds').value = values.folds; $('patch').checked = values.patch; $('shape').value = values.shape; $('full').checked = values.full; $('apart').checked = values.apart; $('frame').checked = values.frame;
     for (const button of widths) button.setAttribute('aria-pressed', String(Number(button.dataset.width) === values.border));
     $('border-slider').value = values.border;                                             // (stops at its end for a larger width typed in the box)
     if (document.activeElement !== $('border-number')) { $('border-number').value = values.border; $('border-number').setAttribute('aria-invalid', 'false'); }
@@ -1826,6 +1905,8 @@
   });
   effect.addEventListener('change', () => { recipe.values.effect = effect.value; if (FILMS[effect.value]) Object.assign(recipe.values, { wear: 100, slip: 50 }); arrange(); update(); });
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
+  $('folds').addEventListener('change', () => { recipe.values.folds = $('folds').value; update(); });
+  $('patch').addEventListener('change', () => { recipe.values.patch = $('patch').checked; arrange(); update(); });
   $('side').addEventListener('change', () => { recipe.values.side = $('side').value; update(); });
   $('lens').addEventListener('change', () => { recipe.values.lens = $('lens').value; update(); });
   $('shape').addEventListener('change', () => { recipe.values.shape = $('shape').value; arrange(); update(); });
@@ -1856,10 +1937,12 @@
     input.addEventListener('change', () => { set(); input.value = recipe.values[name]; });
   }
 
-  // ---------- the point of an effect around a point: a circle over the large preview ----------
+  // ---------- the point of an effect around a point: a circle (or a square) over the large preview ----------
   const mark = $('focus-mark'), ring = mark.querySelector('.ring'), dot = mark.querySelector('.dot'), knob = mark.querySelector('.knob');
+  const TURNED = [Math.cos(LEAN), Math.sin(LEAN)], isSquare = () => recipe.values.effect === 'sun';
+  const awayFrom = (u, v) => isSquare() ? Math.max(Math.abs(u * TURNED[0] + v * TURNED[1]), Math.abs(v * TURNED[0] - u * TURNED[1])) : Math.hypot(u, v);      // from the middle, in circles or squares
   function showMark() {
-    const { values } = recipe, view = tool.shown, on = SPOTTED.includes(values.effect) && !comparing;
+    const { values } = recipe, view = tool.shown, on = SPOTTED.includes(values.effect) && !(isSquare() && !values.patch) && !comparing;
     $('mark-note').hidden = !(on && choice.length > 1 && !view);
     mark.hidden = !(on && view && view.canvas.offsetWidth);
     if (mark.hidden) return;
@@ -1867,10 +1950,10 @@
     if (mark.parentElement !== box) box.insertBefore(mark, canvas.parentElement === box ? canvas.nextSibling : $('dropzone').nextSibling);
     const w = canvas.offsetWidth, h = canvas.offsetHeight, { x, y } = spotOf(values, p), r = values.size / 100 * FOCUS.circle * Math.min(w, h);
     Object.assign(mark.style, { left: `${canvas.offsetLeft}px`, top: `${canvas.offsetTop}px`, width: `${w}px`, height: `${h}px` });
-    Object.assign(ring.style, { left: `${x * w - r}px`, top: `${y * h - r}px`, width: `${2 * r}px`, height: `${2 * r}px` });
+    Object.assign(ring.style, { left: `${x * w - r}px`, top: `${y * h - r}px`, width: `${2 * r}px`, height: `${2 * r}px`, borderRadius: isSquare() ? '0' : '', transform: isSquare() ? `rotate(${LEAN}rad)` : '' });
     Object.assign(dot.style, { left: `${x * w}px`, top: `${y * h}px` });
     // The knob is on the circle, in the first of these directions where it is inside the picture and clear of the point.
-    const at = [45, 135, 225, 315, 90, 270, 0, 180].map(angle => ({ angle, u: x * w + r * Math.cos(angle * Math.PI / 180), v: y * h + r * Math.sin(angle * Math.PI / 180) })).find(({ u, v }) => u > 6 && v > 6 && u < w - 6 && v < h - 6);
+    const at = [45, 135, 225, 315, 90, 270, 0, 180].map(angle => { const u = Math.cos(angle * Math.PI / 180 + (isSquare() ? LEAN : 0)), v = Math.sin(angle * Math.PI / 180 + (isSquare() ? LEAN : 0)), far = r / awayFrom(u, v); return { angle, u: x * w + far * u, v: y * h + far * v }; }).find(({ u, v }) => u > 6 && v > 6 && u < w - 6 && v < h - 6);
     knob.hidden = !at || r < 24;
     if (at) { knob.style.left = `${at.u}px`; knob.style.top = `${at.v}px`; knob.classList.toggle('other', at.angle % 180 > 90); }
     mark.classList.toggle('unseen', !$('mark').checked);
@@ -1886,12 +1969,12 @@
   const placeOf = e => { const box = mark.getBoundingClientRect(); return { u: e.clientX - box.left, v: e.clientY - box.top, w: box.width, h: box.height }; };
   const follow = e => {
     const { u, v, w, h } = placeOf(e);
-    if (dragged.size) { const { x, y } = spotOf(recipe.values, tool.shown.p); putSize((Math.hypot(u - x * w, v - y * h) + dragged.off) / Math.min(w, h) / FOCUS.circle * 100); }
+    if (dragged.size) { const { x, y } = spotOf(recipe.values, tool.shown.p); putSize((awayFrom(u - x * w, v - y * h) + dragged.off) / Math.min(w, h) / FOCUS.circle * 100); }
     else putSpot((u - dragged.du) / w, (v - dragged.dv) / h);
   };
   mark.addEventListener('pointerdown', e => {
     if (e.button || dragged) return;
-    const { u, v, w, h } = placeOf(e), { x, y } = spotOf(recipe.values, tool.shown.p), r = recipe.values.size / 100 * FOCUS.circle * Math.min(w, h), away = Math.hypot(u - x * w, v - y * h), seen = $('mark').checked;
+    const { u, v, w, h } = placeOf(e), { x, y } = spotOf(recipe.values, tool.shown.p), r = recipe.values.size / 100 * FOCUS.circle * Math.min(w, h), away = awayFrom(u - x * w, v - y * h), seen = $('mark').checked;
     const size = seen && (e.target === knob || e.pointerType === 'mouse' && e.target !== dot && Math.abs(away - r) < 7), point = seen && e.target === dot;
     tapped = !size && !point && e.pointerType !== 'mouse';                                 // a finger beside them may be about to scroll: wait for the click
     if (tapped) return;

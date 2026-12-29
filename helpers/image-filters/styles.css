@@ -25,7 +25,7 @@
 .setting input { width: 100%; min-width: 0; accent-color: var(--accent-dark); cursor: pointer; }
 .setting input:focus-visible { box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); border-radius: 6px; }
 .setting output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-#effect, #font, #lens, #side, #text {
+#effect, #font, #lens, #side, #folds, #text {
   width: 100%;
   min-height: 38px;
   padding: 7px 10px;
@@ -36,7 +36,7 @@
   font: inherit;
   font-size: 16px;
 }
-#effect:focus-visible, #font:focus-visible, #lens:focus-visible, #side:focus-visible, #text:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
+#effect:focus-visible, #font:focus-visible, #lens:focus-visible, #side:focus-visible, #folds:focus-visible, #text:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(205, 92, 54, 0.3); }
 #effect-settings:not(:empty) { margin-top: 8px; }
 h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(92, 62, 41, 0.14); outline: none; }
 #effect-group { margin-top: 14px; }
@@ -47,8 +47,8 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 #shuffle { width: 100%; margin-top: 6px; justify-content: center; }
 #swap-inks { grid-column: 1 / -1; justify-content: center; }
 #compare { width: 100%; margin-top: 8px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#font-row select, #lens-row select, #side-row select, #shape-row select { grid-column: 2 / -1; }
-#frame, #full, #apart, #mark { justify-self: start; width: 18px; height: 18px; }
+#font-row select, #lens-row select, #side-row select, #folds-row select, #shape-row select { grid-column: 2 / -1; }
+#frame, #full, #apart, #patch, #mark { justify-self: start; width: 18px; height: 18px; }
 .setting[hidden] { display: none; }
 #text-row { margin-bottom: 8px; color: var(--accent-dark); font-size: 13px; }
 #text-row label { display: block; margin-bottom: 4px; }

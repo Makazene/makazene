@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="../../res/css/space-grotesk.css?v=4fe88484" />
     <link rel="stylesheet" href="../../res/css/coloris.min.css?v=1a2db12c" />
     <link rel="stylesheet" href="../shared/batch-tool.css?v=6634e5ce" />
-    <link rel="stylesheet" href="./styles.css?v=2672d213" />
+    <link rel="stylesheet" href="./styles.css?v=b99e4434" />
 
     <script defer src="../../res/js/error-modal.js?v=cfd50576"></script>
     <script defer src="../../res/js/coloris.min.js?v=84f1290b"></script>
     <script defer src="../shared/batch-tool.js?v=5e63d411"></script>
-    <script defer src="./filters.js?v=dfe244ff"></script>
+    <script defer src="./filters.js?v=85cfd9f7"></script>
 </head>
 <body>
     <main id="image-panel">
@@ -24,7 +24,7 @@
         <!-- Shows and moves the part that stays sharp or bright, or is different in another way. It lies over the large preview, and is not part of the picture. -->
         <div id="focus-mark" hidden>
             <div class="clip"><div class="ring"></div></div>
-            <button type="button" class="dot" aria-label="The middle of the circle. The arrow keys move it."></button>
+            <button type="button" class="dot" aria-label="The middle. The arrow keys move it."></button>
             <button type="button" class="knob" aria-label="The size of the circle. The arrow keys change it."></button>
         </div>
         <div id="zoom" role="group" aria-label="Enlarged image" hidden>
@@ -112,6 +112,8 @@
                         <label class="setting" id="apart-row" title="Leaves a gap between the shapes, also in the dark parts"><span>Keep apart</span><input type="checkbox" id="apart" /></label>
                         <label class="setting" id="full-row"><span>Full colour</span><input type="checkbox" id="full" /></label>
                         <label class="setting" id="side-row"><span>More noir</span><select id="side"><option value="outside">Outside the circle</option><option value="inside">Inside the circle</option></select></label>
+                        <label class="setting" id="folds-row"><span>Folded</span><select id="folds"><option value="once">Once</option><option value="four">In four</option><option value="eight">In eight</option></select></label>
+                        <label class="setting" id="patch-row" title="A part that something covered, so that it kept its colours"><span>Patch</span><input type="checkbox" id="patch" checked /></label>
                         <label class="setting" id="mark-row"><span>Show circle</span><input type="checkbox" id="mark" checked /></label>
                         <p class="size-note" id="mark-note" hidden>Click a picture to choose its point.</p>
                         <label class="setting" id="frame-row"><span>Border</span><input type="checkbox" id="frame" checked /></label>
@@ -175,6 +177,8 @@
                         <option value="focus">Focus point</option>
                         <option value="vignette">Vignette around a point</option>
                         <option value="noir">Noir around a point</option>
+                        <option value="sun">Faded by the sun</option>
+                        <option value="wallet">Folded and worn</option>
                         <optgroup label="Films">
                             <option value="portra">Portra 400</option>
                             <option value="gold">Kodak Gold 200</option>
