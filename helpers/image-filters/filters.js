@@ -47,7 +47,7 @@
     })).then(ready);
   }
 
-  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', shape: 'circle', full: false, apart: false, spots: null, side: 'outside', frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
+  const PLAIN = { brightness: 0, contrast: 0, colour: 100, warmth: 0, fade: 0, edges: 0, grain: 0, effect: 'none', size: 30, wear: 50, slip: 40, passes: 1, seed: 1, lens: 'none', shape: 'circle', full: false, apart: false, spots: null, side: 'outside', motion: 'pull', frame: true, border: 5, leading: 130, angle: 0, font: 'serif', text: someText(1), dark: '#1c1a17', second: '#f0503c', light: '#ffffff' };
   // ---------- films ----------
   // In the style of well-known films: set by eye, from descriptions of them and next to other people's versions. contrast: 0 is as it was. black and white: the darkest and the lightest
   // tone. bright: how much the middle tones are lifted. colour: 1 is as it was. hues: [which hue in degrees, how wide, turned by, stronger, lighter].
@@ -76,6 +76,7 @@
     ['Black & white', { colour: 0, contrast: 8 }, ['brightness', 'contrast', 'grain']],
     ['Noir', { colour: 0, contrast: 45, brightness: -8, edges: 55, grain: 30 }, ['contrast', 'edges', 'grain']],
     ['Noir spot', { effect: 'noir', colour: 0, wear: 60, slip: 45, size: 35 }, ['side', 'size:Circle size', 'wear:Noir', 'slip:Gradual', 'mark', 'brightness', 'contrast', 'grain']],
+    ['Camera shake', { effect: 'moving', colour: 0, wear: 60, slip: 20, angle: 62 }, ['motion', 'wear:Amount', 'angle:Direction', 'slip:Keep sharp', 'brightness', 'contrast']],
     ['Old photo', { colour: 60, warmth: 35, fade: 45, edges: 25, grain: 25 }, ['fade', 'warmth', 'edges', 'grain']],
     ['Vignette', { effect: 'vignette', size: 40, wear: 70, slip: 60 }, ['size:Circle size', 'wear:Strength', 'slip:Gradual', 'mark', 'brightness', 'contrast']],
     ['Focus point', { effect: 'focus' }, ['size:Circle size', 'wear:Blur', 'slip:Gradual', 'mark', 'brightness', 'contrast']],
@@ -123,9 +124,9 @@
     rough: 'Dot size', misprint: 'Dot size', carbon: 'Softness', fax: 'Coarseness', jpeg: 'Block size', press: 'Smoothness', screen: 'Line size', text: 'Text size',
     lifted: 'Margin', tarnished: 'Stain size', chemical: 'Blot size', gum: 'Softness', lith: 'Border', plate: 'Blurred sides', engraved: 'Line spacing',
     bright: 'Pixel size', muted: 'Pixel size', pocket: 'Pixel size', pc: 'Pixel size', teletext: 'Block size', letters: 'Letter size' };      // what the size means to an effect; the others have none
-  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility', focus: 'Blur', vignette: 'Strength', noir: 'Noir',
+  const WORN_BY = { rough: 'Wear', misprint: 'Patchy ink', carbon: 'Smudges', fax: 'Bad line', jpeg: 'Times saved', tape: 'Tracking errors', press: 'Wear', scratched: 'Scratches', screen: 'Glow', text: 'Visibility', mosaic: 'Visibility', focus: 'Blur', vignette: 'Strength', noir: 'Noir', moving: 'Amount',
     lifted: 'Wrinkles', tarnished: 'Stains', chemical: 'Eaten away', gum: 'Rough edges', lith: 'Grit', plate: 'Broken edges', engraved: 'Cross-hatching', bright: 'Dots', muted: 'Dots', pocket: 'Dots', pc: 'Dots' };
-  const SLIPS = { focus: 'Gradual', vignette: 'Gradual', noir: 'Gradual', misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
+  const SLIPS = { focus: 'Gradual', vignette: 'Gradual', noir: 'Gradual', moving: 'Keep sharp', misprint: 'Misalignment', tape: 'Colour bleeding', scratched: 'Dust and hairs', screen: 'Curve', text: 'Blur',
     lifted: 'Wavy edges', tarnished: 'Drips', chemical: 'Distortion', gum: 'Misalignment', lith: 'Glow', plate: 'Streaks and dust', engraved: 'Waviness', pocket: 'Edge strength' }, COPIES = { copy: 'Generations' };                   // the same for the wear and the slip
 
   for (const [effect, film] of Object.entries(FILMS)) { SLIPS[effect] = 'Grain'; if (!film.mix) WORN_BY[effect] = 'Strength'; }
@@ -1465,6 +1466,71 @@
     };
   };
 
+  // A hard black and white photo, taken while the camera moved: pulled in one direction, or shaken. The light is added up along the way that the
+  // camera went, as on a film, so that bright parts leave trails. The contrast comes after that, and the grain last, as sharp as ever.
+  function wayOf(s, seed) {                                                               // points one after the other, as shares of the shorter side: [across, down, how long there]
+    const much = (s.wear / 100) ** 1.4, way = [];
+    if (s.motion === 'pull') {
+      const long = .4 * much, turn = s.angle * Math.PI / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+      for (let i = 0; i <= 1500; i++) { const t = i / 1500, along = (t - .35) * long, bend = Math.sin(t * Math.PI) * long * .02; way.push([cos * along - sin * bend, -sin * along - cos * bend, 1 - .45 * t]); }
+      return way;
+    }
+    const random = randomiser(seed), normal = () => (random() + random() + random() + random() - 2) * 1.7, waves = [0, 1].map(() => [1, 2, 3, 5].map(n => [2 * Math.PI * n * (.6 + random() * .5), random() * 6.3, normal() / n ** 1.1]));
+    for (let i = 0; i <= 3000; i++) way.push(waves.map(all => all.reduce((sum, [quick, start, far]) => sum + Math.sin(i / 3000 * quick + start) * far, 0)));
+    const middle = [0, 1].map(c => way.map(at => at[c]).sort((a, b) => a - b)[1500]), wide = Math.max(...[0, 1].map(c => Math.max(...way.map(at => at[c])) - Math.min(...way.map(at => at[c]))));
+    const speeds = way.map((at, i) => { const next = way[i + 1] || way[i - 1]; return Math.hypot(next[0] - at[0], next[1] - at[1]); }), usual = speeds.reduce((a, b) => a + b) / speeds.length;
+    return way.map((at, i) => [(at[0] - middle[0]) / wide * .2 * much, (at[1] - middle[1]) / wide * .2 * much, 1 / (speeds[i] + .35 * usual)]);
+  }
+  const LIGHT = Float32Array.from({ length: 256 }, (_, v) => (v / 255) ** 2.2), lightOf = (r, g, b) => .3 * LIGHT[r] + .52 * LIGHT[g] + .18 * LIGHT[b];
+  function cellsOf(way, k) {                                                               // the same way in whole pixels: [across, down, share of the time]
+    const cells = new Map(), all = way.reduce((sum, at) => sum + at[2], 0);
+    for (const [x, y, long] of way) {
+      const dx = Math.round(x * k), dy = Math.round(y * k), key = `${dx},${dy}`, cell = cells.get(key);
+      if (cell) cell[2] += long / all; else cells.set(key, [dx, dy, long / all]);
+    }
+    return [...cells.values()];
+  }
+  function* moved({ w: cw, h: ch, data }, way, much) {                                     // the light that reaches each point of a small copy
+    const cells = cellsOf(way, Math.min(cw, ch)), boost = 2.2 * Math.min(1, much * 8), reach = Math.max(...cells.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
+    while (cells.length % 4) cells.push([0, 0, 0]);
+    // The picture goes on as in a mirror outside its edges.
+    const pw = cw + 2 * reach, ph = ch + 2 * reach, wide = new Float32Array(pw * ph), sum = new Float32Array(cw * ch), mirror = (i, n) => { i = (i % (2 * n) + 2 * n) % (2 * n); return i < n ? i : 2 * n - 1 - i; };
+    const columns = Int32Array.from({ length: pw }, (_, x) => 4 * mirror(x - reach, cw));
+    for (let y = 0, i = 0; y < ph; y++) { const row = 4 * cw * mirror(y - reach, ch); for (let x = 0; x < pw; x++, i++) { const j = row + columns[x], l = lightOf(data[j], data[j + 1], data[j + 2]); wide[i] = l > .45 ? l + boost * (l - .45) ** 1.5 : l; } }
+    const starts = Int32Array.from(cells, ([dx, dy]) => (reach - dy) * pw + reach - dx), shares = Float32Array.from(cells, cell => cell[2]);
+    for (let y = 0, done = 0; y < ch; y++) {
+      const from = y * pw, first = y * cw;
+      for (let n = 0; n < shares.length; n += 4) {                                        // (four at a time is much faster)
+        const a = from + starts[n], b = from + starts[n + 1], c = from + starts[n + 2], d = from + starts[n + 3], p = shares[n], q = shares[n + 1], r = shares[n + 2], t = shares[n + 3];
+        for (let x = 0; x < cw; x++) sum[first + x] += wide[a + x] * p + wide[b + x] * q + wide[c + x] * r + wide[d + x] * t;
+      }
+      if ((done += cw * shares.length) > 3e7) { done = 0; yield; }
+    }
+    return { grid: sum, w: cw, h: ch };
+  }
+  let trails = [];                                                                        // the last few, for as long as only the other controls change
+  WORN.moving = function* ({ s, source, w, h, short, seed }) {
+    const much = (s.wear / 100) ** 1.4, key = [s.motion, s.wear, s.motion === 'pull' ? s.angle : seed, w, h].join(), way = wayOf(s, seed);
+    // A long way takes much longer to add up on a large copy, and leaves less detail to be seen: a smaller copy will do.
+    const across = Math.min(short, s.draft ? 320 : Math.min(1500, Math.max(900, 1000 * Math.cbrt(9e8 / (cellsOf(way, 1000).length * 1e6 * Math.max(w, h) / short)))));
+    let known = trails.find(each => each.source === source && each.key === key && each.across >= across);
+    if (!known) {
+      const small = averaged(source, w, h, 240);
+      known = { source, key, across, soft: yield* moved(small, way, much), small, trail: yield* moved(reduced(source, w, h, across), way, much) };
+      if (source instanceof HTMLCanvasElement) trails = [known, ...trails].slice(0, 2);
+    }
+    const { trail, soft, small } = known, keep = s.slip / 100, mixed = soft.grid.map((v, i) => (v * (1 - keep) + lightOf(small.data[4 * i], small.data[4 * i + 1], small.data[4 * i + 2]) * keep) ** (1 / 2.2)).sort();
+    const at = share => mixed[Math.floor(share * (mixed.length - 1))], low = at(.03), range = Math.max(.05, at(.99) - low), middle = Math.min(.58, Math.max(.3, (at(.52) - low) / range)) + .03 - s.brightness / 100 * .4;
+    const steep = 12 * 2 ** (s.contrast / 50), bend = v => 1 / (1 + Math.exp(-steep * (v - middle))), black = bend(0), white = bend(1), STEPS = 4096, MOST = 1.8;
+    const tone = Float32Array.from({ length: STEPS + 1 }, (_, i) => unit((bend(Math.min(1.2, Math.max(0, ((i / STEPS * MOST) ** (2 / 2.2) - low) / range))) - black) / (white - black)));      // for the square root of the light
+    const cell = Math.max(1, short / 530), others = ['warmth', 'fade', 'edges', 'grain'].some(name => s[name]), finish = adjuster({ ...s, brightness: 0, contrast: 0 }, w, h);
+    return (out, x, y) => {
+      const light = between(trail.grid, trail.w, trail.h, (x + .5) / w * trail.w - .5, (y + .5) / h * trail.h - .5) * (1 - keep) + lightOf(out[0], out[1], out[2]) * keep, v = tone[Math.min(STEPS, Math.sqrt(light) / MOST * STEPS) | 0];
+      out[0] = out[1] = out[2] = clamp(255 * v + grainAt(x / cell + 53, y / cell + 11) * 46 * (.25 + 3 * v * (1 - v)));
+      if (others) finish(out, x, y);
+    };
+  };
+
   // Reads the picture from one new canvas and puts the result on another, `ctx`. Chrome on some phones filtered its own result again, more
   // strongly each time, when one canvas was used for both, or for the next picture as well.
   function* paint(ctx, source, w, h, s, seed) {
@@ -1639,7 +1705,7 @@
 
   // The recipes are shown one group at a time, in this order (each has to be in one of them); "Make your own" has a place of its own above them.
   const GROUPS = {
-    'Photo effects': ['Black & white', 'Noir', 'Noir spot', 'Old photo', 'Vignette', 'Focus point'],
+    'Photo effects': ['Black & white', 'Noir', 'Noir spot', 'Camera shake', 'Old photo', 'Vignette', 'Focus point'],
     Film: Object.values(FILMS).map(film => film.name),
     Print: ['Two inks', 'Screen print', 'Riso', 'Newsprint', 'Comic', 'Halftone', 'Stamp', 'Letterpress', 'Engraving', 'Misprint'],
     Darkroom: ['Scratched negative', 'Lith print', 'Gum print', 'Wet plate', 'Emulsion lift', 'Chemigram'],
@@ -1681,7 +1747,7 @@
         requestAnimationFrame(next);
         return;
       }
-      const { item, canvas } = buttons[i++], coarse = { ...item.start, size: ['lifted', 'lith'].includes(item.start.effect) ? item.start.size : Math.min(100, item.start.size * 2.2) };       // (larger dots, to be seen at this size)
+      const { item, canvas } = buttons[i++], coarse = { ...item.start, size: ['lifted', 'lith'].includes(item.start.effect) ? item.start.size : Math.min(100, item.start.size * 2.2), ...(item.start.effect === 'moving' ? { wear: 32 } : {}) };       // (larger dots and less movement, to be seen at this size)
       for (const step of draw(canvas, square, { w: THUMB, h: THUMB }, 1, coarse)) void step;
       requestAnimationFrame(next);
     })();
@@ -1720,7 +1786,7 @@
       if (name === 'seed') {
         $('shuffle').hidden = false;
         box.append($('shuffle'));
-      } else if (['text', 'font', 'lens', 'shape', 'apart', 'full', 'mark', 'side', 'frame', 'border'].includes(name)) {
+      } else if (['text', 'font', 'lens', 'shape', 'apart', 'full', 'mark', 'side', 'motion', 'frame', 'border'].includes(name)) {
         $(`${name}-row`).hidden = false;
         box.append($(`${name}-row`));
         if (name === 'mark') box.append($('mark-note'));
@@ -1743,7 +1809,7 @@
     const own = recipe === OWN, { effect: kind } = recipe.values;
     for (const { row } of sliders) row.hidden = true;
     for (const { input } of inks) input.closest('#inks > div').hidden = true;
-    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('shape-row').hidden = $('apart-row').hidden = $('full-row').hidden = $('mark-row').hidden = $('side-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
+    $('inks').hidden = $('shuffle').hidden = $('text-row').hidden = $('font-row').hidden = $('lens-row').hidden = $('shape-row').hidden = $('apart-row').hidden = $('full-row').hidden = $('mark-row').hidden = $('side-row').hidden = $('motion-row').hidden = $('frame-row').hidden = $('border-row').hidden = true;
     if (recipe.values.effect === 'text') fetchFont(recipe.values.font, () => { finished = new WeakMap(); tool.update(); });
     $('text').placeholder = kind === 'letters' ? 'Type here to make the picture out of your own words. Leave it empty for symbols.' : '';
     $('swap-inks').textContent = kind === 'letters' ? 'Swap colours' : 'Swap ink and paper';
@@ -1751,12 +1817,12 @@
     $('reset').textContent = own ? 'Reset everything' : 'Reset';
     $('effect-group').hidden = !own;
     // (printed in full colour, there is no ink to choose, and the strength of the colours matters)
-    const full = ['shapes', 'mosaic'].includes(kind) && recipe.values.full, random = kind === 'shapes' && recipe.values.shape === 'random';
-    const fitting = controls => [...controls.filter(name => !random || !['angle', 'apart'].includes(name)).map(name => full && name === 'dark' ? 'colour' : name), ...(random ? ['seed'] : [])];      // (random circles are always apart)
-    $('shuffle').textContent = random ? 'Shuffle the circles' : 'Shuffle the marks';
+    const full = ['shapes', 'mosaic'].includes(kind) && recipe.values.full, random = kind === 'shapes' && recipe.values.shape === 'random', shaken = kind === 'moving' && recipe.values.motion === 'shake';
+    const fitting = controls => [...controls.filter(name => (!random || !['angle', 'apart'].includes(name)) && (!shaken || name !== 'angle:Direction')).map(name => full && name === 'dark' ? 'colour' : name), ...(random || shaken ? ['seed'] : [])];      // (random circles are always apart)
+    $('shuffle').textContent = random ? 'Shuffle the circles' : shaken ? 'Another shake' : 'Shuffle the marks';
     place($('settings'), own ? ADJUST : fitting(recipe.controls));
-    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
-      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : SPOTTED.includes(kind) ? [...(kind === 'noir' ? ['side'] : []), 'mark'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'focus', 'vignette', 'noir', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
+    if (own) place($('effect-settings'), [...[['size', SIZED], ['wear', WORN_BY], ['slip', SLIPS], ['passes', COPIES], ['leading', { text: 'Line spacing' }], ['angle', { text: 'Angle', shapes: random ? '' : 'Angle', engraved: 'Line angle', moving: shaken ? '' : 'Direction' }]].filter(([, labels]) => labels[kind]).map(([name, labels]) => `${name}:${labels[kind]}`),
+      ...(FILMS[kind]?.mix ? ['lens'] : kind === 'sx70' ? ['frame'] : kind === 'border' ? ['border'] : kind === 'shapes' ? ['shape', ...(random ? [] : ['apart']), 'full'] : kind === 'mosaic' ? ['full'] : kind === 'moving' ? ['motion'] : SPOTTED.includes(kind) ? [...(kind === 'noir' ? ['side'] : []), 'mark'] : []), ...(kind === 'text' ? ['font', 'text'] : kind === 'letters' ? ['text'] : []), ...(full ? ['light'] : INKS[kind] || []), ...(random || shaken || kind === 'copy' || WORN_BY[kind] && !FILMS[kind] && !['jpeg', 'mosaic', 'focus', 'vignette', 'noir', 'moving', 'screen', 'text', 'lith', 'engraved', 'bright', 'muted', 'pocket', 'pc'].includes(kind) ? ['seed'] : [])]);
     $('swap-inks').hidden = inks.some(({ name, input }) => input.closest('#inks > div').hidden !== (name === 'second'));      // only for one ink and paper
     for (const { item, button } of buttons) button.setAttribute('aria-pressed', String(item === recipe));
     for (const { tab, looks } of groups) tab.classList.toggle('in-use', looks.some(({ item }) => item === recipe));
@@ -1793,7 +1859,7 @@
     $(applied.length ? 'take-back' : 'looks-label').focus({ preventScroll: true });
   }
 
-  const SLOW = ['shapes', 'focus', 'lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved', ...Object.keys(FILMS).filter(effect => !FILMS[effect].mix)];
+  const SLOW = ['shapes', 'focus', 'moving', 'lifted', 'tarnished', 'chemical', 'gum', 'lith', 'plate', 'engraved', ...Object.keys(FILMS).filter(effect => !FILMS[effect].mix)];
   let settled = true, settling = 0;                                                       // these are drawn roughly at first, and well as soon as the controls are left alone
   function update() {
     const { values } = recipe;
@@ -1802,7 +1868,7 @@
     settling = setTimeout(() => { settled = true; if (SLOW.includes(recipe.values.effect)) tool.update(); }, 180);
     for (const { name, input, output } of sliders) { const value = name === 'darkness' ? 0 - values.brightness : values[name]; input.value = value; output.textContent = value; }
     effect.value = values.effect;
-    $('font').value = values.font; $('lens').value = values.lens; $('side').value = values.side; $('shape').value = values.shape; $('full').checked = values.full; $('apart').checked = values.apart; $('frame').checked = values.frame;
+    $('font').value = values.font; $('lens').value = values.lens; $('side').value = values.side; $('motion').value = values.motion; $('shape').value = values.shape; $('full').checked = values.full; $('apart').checked = values.apart; $('frame').checked = values.frame;
     for (const button of widths) button.setAttribute('aria-pressed', String(Number(button.dataset.width) === values.border));
     $('border-slider').value = values.border;                                             // (stops at its end for a larger width typed in the box)
     if (document.activeElement !== $('border-number')) { $('border-number').value = values.border; $('border-number').setAttribute('aria-invalid', 'false'); }
@@ -1827,6 +1893,7 @@
   effect.addEventListener('change', () => { recipe.values.effect = effect.value; if (FILMS[effect.value]) Object.assign(recipe.values, { wear: 100, slip: 50 }); arrange(); update(); });
   $('swap-inks').addEventListener('click', () => { const { values } = recipe; [values.dark, values.light] = [values.light, values.dark]; update(); });
   $('side').addEventListener('change', () => { recipe.values.side = $('side').value; update(); });
+  $('motion').addEventListener('change', () => { recipe.values.motion = $('motion').value; arrange(); update(); });
   $('lens').addEventListener('change', () => { recipe.values.lens = $('lens').value; update(); });
   $('shape').addEventListener('change', () => { recipe.values.shape = $('shape').value; arrange(); update(); });
   $('apart').addEventListener('change', () => { recipe.values.apart = $('apart').checked; update(); });
