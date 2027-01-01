@@ -12,7 +12,7 @@
     <script defer src="../../res/js/error-modal.js?v=cfd50576"></script>
     <script defer src="../../res/js/coloris.min.js?v=84f1290b"></script>
     <script defer src="../shared/batch-tool.js?v=5e63d411"></script>
-    <script defer src="./filters.js?v=1ae54e3a"></script>
+    <script defer src="./filters.js?v=41ff9f73"></script>
 </head>
 <body>
     <main id="image-panel">
@@ -73,6 +73,7 @@
                         <label class="setting"><span>Misalignment</span><input type="range" data-setting="slip" min="0" max="100" value="40" /><output>40</output></label>
                         <label class="setting"><span>Line spacing</span><input type="range" data-setting="leading" min="60" max="300" value="130" /><output>130</output></label>
                         <label class="setting"><span>Angle</span><input type="range" data-setting="angle" min="-90" max="90" value="0" /><output>0</output></label>
+                        <label class="setting"><span>Colour shift</span><input type="range" data-setting="shift" min="-180" max="180" value="0" /><output>0</output></label>
                         <div id="text-row">
                             <label for="text">Text</label>
                             <textarea id="text" rows="5" maxlength="6000" spellcheck="false"></textarea>
@@ -177,6 +178,7 @@
                         <option value="vignette">Vignette around a point</option>
                         <option value="noir">Noir around a point</option>
                         <option value="moving">Camera shake</option>
+                        <option value="swept">Camera shake, in colour</option>
                         <optgroup label="Films">
                             <option value="portra">Portra 400</option>
                             <option value="gold">Kodak Gold 200</option>
