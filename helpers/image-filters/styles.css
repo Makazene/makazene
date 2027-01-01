@@ -72,6 +72,15 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 #looks-label { outline: none; scroll-margin-top: 14px; }
 @media (max-width: 760px) { #looks-label { scroll-margin-top: calc(48vh + 14px); scroll-margin-top: calc(48dvh + 14px); } }
 #border-row { margin-bottom: 10px; }
+#glass-row { margin-bottom: 10px; color: var(--accent-dark); font-size: 13px; }
+#glass-row[hidden] { display: none; }
+#glass-row p { margin: 0 0 8px; }
+#glass-name { font-weight: 700; }
+#glasses { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px 4px; justify-items: center; }
+.glass { width: 34px; height: 34px; padding: 0; border: 3px solid #fffdf9; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55), transparent 42%), var(--glass); box-shadow: 0 0 0 1px rgba(92, 62, 41, 0.4); cursor: pointer; }
+.glass:hover { box-shadow: 0 0 0 1px var(--accent-dark); }
+.glass[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent-dark); }
+.glass:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 /* Focus point, Vignette and Noir spot: a circle over the large preview, white with a dark edge so that it can be seen on any picture */
 #focus-mark { position: absolute; z-index: 1; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }

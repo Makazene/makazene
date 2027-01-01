@@ -7,12 +7,12 @@
     <link rel="stylesheet" href="../../res/css/space-grotesk.css?v=4fe88484" />
     <link rel="stylesheet" href="../../res/css/coloris.min.css?v=1a2db12c" />
     <link rel="stylesheet" href="../shared/batch-tool.css?v=6634e5ce" />
-    <link rel="stylesheet" href="./styles.css?v=a9b6f2ff" />
+    <link rel="stylesheet" href="./styles.css?v=95e31815" />
 
     <script defer src="../../res/js/error-modal.js?v=cfd50576"></script>
     <script defer src="../../res/js/coloris.min.js?v=84f1290b"></script>
     <script defer src="../shared/batch-tool.js?v=5e63d411"></script>
-    <script defer src="./filters.js?v=41ff9f73"></script>
+    <script defer src="./filters.js?v=70d3786e"></script>
 </head>
 <body>
     <main id="image-panel">
@@ -113,6 +113,7 @@
                         <label class="setting" id="apart-row" title="Leaves a gap between the shapes, also in the dark parts"><span>Keep apart</span><input type="checkbox" id="apart" /></label>
                         <label class="setting" id="full-row"><span>Full colour</span><input type="checkbox" id="full" /></label>
                         <label class="setting" id="side-row"><span>More noir</span><select id="side"><option value="outside">Outside the circle</option><option value="inside">Inside the circle</option></select></label>
+                        <div id="glass-row"><p>Filter: <span id="glass-name" role="status"></span></p><div id="glasses" role="group" aria-label="Filter"></div></div>
                         <label class="setting" id="motion-row"><span>Movement</span><select id="motion"><option value="pull">Pull</option><option value="shake">Shake</option></select></label>
                         <label class="setting" id="mark-row"><span>Show circle</span><input type="checkbox" id="mark" checked /></label>
                         <p class="size-note" id="mark-note" hidden>Click a picture to choose its point.</p>
@@ -178,6 +179,7 @@
                         <option value="vignette">Vignette around a point</option>
                         <option value="noir">Noir around a point</option>
                         <option value="moving">Camera shake</option>
+                        <option value="glass">Coloured glass</option>
                         <option value="swept">Camera shake, in colour</option>
                         <optgroup label="Films">
                             <option value="portra">Portra 400</option>
