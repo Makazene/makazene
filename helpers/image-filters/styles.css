@@ -78,6 +78,9 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 #glass-name { font-weight: 700; }
 #glasses { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px 4px; justify-items: center; }
 .glass { width: 34px; height: 34px; padding: 0; border: 3px solid #fffdf9; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55), transparent 42%), var(--glass); box-shadow: 0 0 0 1px rgba(92, 62, 41, 0.4); cursor: pointer; }
+.glass[hidden] { display: none; }
+#glasses.more { grid-template-columns: repeat(8, 1fr); gap: 8px 2px; }
+#glasses.more .glass { width: 32px; height: 32px; }
 .glass:hover { box-shadow: 0 0 0 1px var(--accent-dark); }
 .glass[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent-dark); }
 .glass:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
@@ -94,6 +97,16 @@ h2.tool-label { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(
 #focus-mark button::after { content: ''; position: absolute; left: 50%; top: 50%; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55); }
 #focus-mark .dot::after { width: 10px; height: 10px; background: var(--accent); border: 2px solid #fff; }
 #focus-mark .knob::after { width: 14px; height: 14px; background: #fff; }
+#focus-mark [hidden] { display: none; }
+#focus-mark .band { position: absolute; border: dashed rgba(255, 255, 255, 0.9); border-width: 1.5px 0; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+#focus-mark .band::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: #fff; }
+#focus-mark .turner { cursor: grab; }
+#focus-mark .turner:active { cursor: grabbing; }
+#focus-mark .grader { cursor: move; }
+#focus-mark .turner::after, #focus-mark .grader::after { width: 24px; height: 24px; background: #fff center / 16px no-repeat; }
+#focus-mark .turner::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239d4122' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 8a5.5 5.5 0 1 1-1.8-4.1M12 1v3.2H8.800'/%3E%3C/svg%3E"); }
+#focus-mark .grader::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%239d4122' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 1.500v13M5 4.500l3-3 3 3M5 11.500l3 3 3-3'/%3E%3C/svg%3E"); }
+#focus-mark.unseen .band { visibility: hidden; }
 #focus-mark button:focus-visible { outline: none; }
 #focus-mark button:focus-visible::after { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), 0 0 0 5px rgba(205, 92, 54, 0.75); }
 #focus-mark.unseen .ring, #focus-mark.unseen button { visibility: hidden; }
